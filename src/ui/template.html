@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagrama de atividades</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <h1 class="title">Diagrama de atividades</h1>
+    <div class="palette" role="toolbar" aria-label="Adicionar elemento">
+      <button type="button" class="add" data-add="start" title="Adicionar entrada">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="ico-start"/></svg>Entrada
+      </button>
+      <button type="button" class="add" data-add="action" title="Adicionar ação">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="5" width="18" height="10" rx="2" class="ico-shape"/></svg>Ação
+      </button>
+      <button type="button" class="add" data-add="decision" title="Adicionar condição">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,2 19,10 10,18 1,10" class="ico-shape"/></svg>Condição
+      </button>
+      <button type="button" class="add" data-add="end" title="Adicionar saída">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="ico-end"/></svg>Saída
+      </button>
+    </div>
+    <label class="check"><input type="checkbox" id="toggle-arrows"> Mostrar setas</label>
+    <div class="spacer"></div>
+    <div class="file-actions" id="file-actions"></div>
+  </header>
+  <main class="workspace">
+    <section class="board-wrap" aria-label="Diagrama">
+      <svg id="board" class="board" tabindex="0" role="application" aria-label="Área de desenho do diagrama"></svg>
+      <div class="board-help" id="board-help">Arraste para mover. Puxe a alça de um elemento até outro para ligar.</div>
+      <div class="issues-summary" id="issues-summary" aria-live="polite"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </section>
+    <aside class="side">
+      <nav class="tabs" role="tablist" aria-label="Painéis">
+        <button type="button" role="tab" class="tab" data-tab="element" aria-selected="true">Elemento</button>
+        <button type="button" role="tab" class="tab" data-tab="run" aria-selected="false">Executar</button>
+        <button type="button" role="tab" class="tab" data-tab="scenarios" aria-selected="false">Cenários</button>
+      </nav>
+      <section class="panel" id="panel-element" data-panel="element"></section>
+      <section class="panel" id="panel-run" data-panel="run" hidden></section>
+      <section class="panel" id="panel-scenarios" data-panel="scenarios" hidden></section>
+    </aside>
+  </main>
+</div>
+<script id="diagram-data" type="application/json">null</script>
+<script>/*__JS__*/</script>
+</body>
+</html>
