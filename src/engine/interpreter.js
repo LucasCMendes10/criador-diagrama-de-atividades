@@ -1,7 +1,7 @@
 import { LangError } from '../lang/errors.js';
 import { parseAction, parseCondition } from '../lang/parser.js';
 import { evaluate, evaluateCondition } from '../lang/evaluator.js';
-import { inferInput, formatValue } from '../lang/values.js';
+import { inferInput, formatValue, inputProblem } from '../lang/values.js';
 import { getNode, outgoing } from '../model/diagram.js';
 
 export const DEFAULT_STEP_LIMIT = 500;
@@ -103,6 +103,8 @@ class Run {
       const given = this.inputs[action.variable];
       const raw = typeof given === 'number' ? String(given) : given;
       if (typeof raw === 'string' && raw.trim() !== '') {
+        const problem = inputProblem(raw);
+        if (problem) throw new LangError('INVALID_INPUT', problem, { variable: action.variable });
         const value = inferInput(raw);
         this.env.set(action.variable, value);
         return { ...visit, assigned: { name: action.variable, value } };

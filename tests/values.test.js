@@ -41,3 +41,12 @@ test('LangError carrega código e campos extras', () => {
   assert.equal(err.nodeId, 'n1');
   assert.equal(err.message, 'msg');
 });
+
+test('inputProblem: vírgula decimal é recusada com dica', async () => {
+  const { inputProblem } = await import('../src/lang/values.js');
+  assert.match(inputProblem('7,5'), /use ponto: 7\.5/i);
+  assert.match(inputProblem(' -3,25 '), /-3\.25/);
+  assert.equal(inputProblem('7.5'), null);
+  assert.equal(inputProblem('Ana'), null);
+  assert.equal(inputProblem('a,b'), null);
+});

@@ -2,6 +2,7 @@ import { runScenario } from '../engine/scenarios.js';
 import { recebeVariables } from '../engine/analysis.js';
 import { validate, hasErrors } from '../engine/validator.js';
 import { addScenario, updateScenario, removeScenario } from '../model/diagram.js';
+import { inputProblem } from '../lang/values.js';
 
 const BADGES = {
   pass: { cls: 'pass', text: '✓ Passou' },
@@ -139,6 +140,12 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
       }
       const inputs = {};
       el.querySelectorAll('[data-var]').forEach((input) => { inputs[input.dataset.var] = input.value; });
+      const bad = Object.entries(inputs).find(([, v]) => inputProblem(v));
+      if (bad) {
+        el.querySelector('#sc-form-error').textContent = `Valor de ${bad[0]}: ${inputProblem(bad[1])}`;
+        el.querySelector(`[data-var="${CSS.escape(bad[0])}"]`).focus();
+        return;
+      }
       const data = {
         name: el.querySelector('#sc-name').value.trim() || `Cenário ${d.scenarios.length + (existing ? 0 : 1)}`,
         inputs,

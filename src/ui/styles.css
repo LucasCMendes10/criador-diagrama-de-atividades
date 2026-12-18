@@ -346,6 +346,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .ask-box label { font-size: 13px; font-weight: 600; white-space: nowrap; }
 
+.ask-error { color: var(--error); font-size: 13px; }
+
+.ask-error:empty { display: none; }
+
 .ask-box input { width: 130px; padding: 5px 7px; border: 1px solid var(--rule); border-radius: 5px; font-family: var(--code-font); }
 
 .label-menu {

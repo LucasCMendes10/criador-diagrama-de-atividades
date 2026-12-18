@@ -1,7 +1,7 @@
 import { createRun } from '../engine/interpreter.js';
 import { recebeVariables } from '../engine/analysis.js';
 import { validate, hasErrors } from '../engine/validator.js';
-import { formatValue } from '../lang/values.js';
+import { formatValue, inputProblem } from '../lang/values.js';
 import { getNode } from '../model/diagram.js';
 import { svgEl } from './canvas.js';
 
@@ -153,12 +153,19 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
       box.style.top = `${p.y - rect.top + 8}px`;
       box.innerHTML = `<label for="ask-input">Valor de ${escapeHtml(variable)}</label>
         <input id="ask-input" type="text" autocomplete="off" spellcheck="false">
-        <button type="submit" class="btn btn-primary">OK</button>`;
+        <button type="submit" class="btn btn-primary">OK</button>
+        <span class="ask-error" role="alert"></span>`;
       wrap.append(box);
       const input = box.querySelector('input');
       input.focus();
       box.addEventListener('submit', (ev) => {
         ev.preventDefault();
+        const problem = inputProblem(input.value);
+        if (problem) {
+          box.querySelector('.ask-error').textContent = problem;
+          input.focus();
+          return;
+        }
         box.remove();
         resolve(input.value);
       });
@@ -179,6 +186,14 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
       setStatus('error', 'Corrija os erros marcados no diagrama antes de executar.');
       return { type: 'blocked' };
     }
+    const inputs = inputsOverride ?? currentInputs();
+    for (const [name, value] of Object.entries(inputs)) {
+      const problem = inputProblem(value);
+      if (problem) {
+        setStatus('error', `Valor de ${name}: ${problem}`);
+        return { type: 'blocked' };
+      }
+    }
 
     clearBoard();
     outputLog.replaceChildren();
@@ -189,7 +204,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     startBtn.disabled = true;
     stopBtn.disabled = false;
 
-    const run = createRun(d, { inputs: inputsOverride ?? currentInputs() });
+    const run = createRun(d, { inputs });
     let final = null;
     let previous = null;
     try {

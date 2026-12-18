@@ -188,6 +188,13 @@ test('provideInput fora de espera lança', () => {
   assert.throws(() => run.provideInput('1'));
 });
 
+test('entrada com vírgula decimal é recusada', () => {
+  const ev = last(drain(createRun(idadeDiagram(), { inputs: { idade: '17,5' } })));
+  assert.equal(ev.type, 'error');
+  assert.equal(ev.code, 'INVALID_INPUT');
+  assert.match(ev.message, /17\.5/);
+});
+
 test('entrada numérica (não texto) vinda do JSON é aceita', () => {
   const run = createRun(idadeDiagram(), { inputs: { idade: 15 } });
   drain(run);

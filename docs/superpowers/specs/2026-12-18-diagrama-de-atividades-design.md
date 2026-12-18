@@ -185,7 +185,7 @@ O usuário escolheu a abordagem 1.
 **Linguagem**
 - Em expressões e condições, cada lado de uma comparação pode ser uma expressão completa (`a + b > c`). Cada comparação tem seus próprios dois lados, e comparações são combinadas com `e`/`ou` (seção 4.2).
 - Existe menos unário (`-x`). `%` funciona com decimais.
-- **[decisão do usuário]** Decimais só com ponto, em expressões e na entrada digitada, para o aluno se acostumar com o código. `3,5` digitado vira **texto** (pela regra de inferência); numa expressão é erro com a dica "use ponto". **[minha decisão]** Quando um erro de tipos envolver um texto que parece número com vírgula, a mensagem acrescenta a dica "'3,5' virou texto; use 3.5".
+- **[decisão do usuário]** Decimais só com ponto, em expressões e na entrada digitada, para o aluno se acostumar com o código. `3,5` digitado é **recusado** na entrada (caixa de pergunta, formulário e cenários) com a mensagem "Para decimais, use ponto: 3.5"; numa expressão é erro com a mesma dica. (Revisão final: antes virava texto em silêncio e gerava erros confusos depois.) **[minha decisão]** Quando um erro de tipos envolver um texto que parece número com vírgula, a mensagem acrescenta a dica "'3,5' virou texto; use 3.5".
 - Um valor digitado vira número se for um número válido; **aspas só existem dentro de expressões** (`"5"` ali é texto). Texto vazio é válido. Espaços nas pontas da entrada são removidos.
 - `"a" + 1` concatena e dá `a1`. `-`, `*`, `/`, `%` com texto geram erro de tipos.
 - Dentro de `calcula NOME = expressão`, o primeiro `=` é sempre a atribuição; o resto é expressão. Comparações só existem em losangos.
