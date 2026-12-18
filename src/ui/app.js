@@ -2,6 +2,7 @@ import { createDiagram, addNode } from '../model/diagram.js';
 import { createStore } from './store.js';
 import { createCanvas } from './canvas.js';
 import { createInspector } from './inspector.js';
+import { installConnect } from './connect.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
 const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
@@ -53,6 +54,7 @@ function renderIssuesSummary(store) {
 function main() {
   const store = createStore(newDefaultDiagram());
   const canvas = createCanvas(document.getElementById('board'), store);
+  installConnect(canvas, store);
   createInspector(document.getElementById('panel-element'), store);
 
   let offset = 0;
