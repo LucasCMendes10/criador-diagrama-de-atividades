@@ -5,7 +5,7 @@
   "description": "Editor de diagramas de atividades com execução animada para ensino de lógica de programação",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test \"tests/**/*.test.js\"",
     "build": "node build.mjs"
   }
 }
