@@ -251,7 +251,7 @@ export function createCanvas(svg, store) {
   });
 
   // SVG isolado (para PNG): conteúdo enquadrado, fundo da lousa e o CSS da página.
-  function toSvgString() {
+  function toSvgString({ theme = 'board' } = {}) {
     const d = store.get();
     const pad = 40;
     let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
@@ -273,8 +273,12 @@ export function createCanvas(svg, store) {
     clone.querySelectorAll('.selected, .active').forEach((el) => el.classList.remove('selected', 'active'));
     const style = svgEl('style', {}, document.querySelector('style').textContent);
     const bg = svgEl('rect', {
-      x: minX - pad, y: minY - pad, width, height, fill: getComputedStyle(svg).backgroundColor,
+      x: minX - pad, y: minY - pad, width, height,
+      fill: theme === 'paper' ? '#ffffff' : getComputedStyle(svg).backgroundColor,
     });
+    // Sem a classe .board (tamanho 100% e grade de fundo) e sem id duplicado.
+    clone.setAttribute('class', theme === 'paper' ? 'paper' : 'export');
+    clone.removeAttribute('id');
     clone.insertBefore(style, clone.firstChild);
     clone.insertBefore(bg, clone.querySelector('.viewport'));
     return { svg: new XMLSerializer().serializeToString(clone), width, height };

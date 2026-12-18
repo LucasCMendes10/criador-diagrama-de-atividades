@@ -20,6 +20,8 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 html, body { height: 100%; margin: 0; }
 
 body {
@@ -412,15 +414,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
   * { transition: none !important; animation: none !important; }
 }
 
+.print-area { display: none; }
+
+/* Diagrama em fundo claro (PDF) */
+.paper .edge .line { stroke: #1d2830; }
+.paper .arrowhead { fill: #1d2830; }
+.paper .edge .label-bg { fill: #fff; }
+.paper .edge .label, .paper .node .end-name { fill: #1d2830; }
+.paper .node-end .ring { stroke: #fff; }
+.paper .node-action .shape, .paper .node-decision .shape { stroke: #1d2830; }
+
 @media print {
-  .topbar, .side, .board-help, .issues-summary, .toast { display: none !important; }
-  .app, .workspace { display: block; height: auto; }
-  .board-wrap { height: 100vh; }
-  .board { background: #fff; }
-  .node-end .ring { stroke: #fff; }
-  .edge .line, .arrowhead { stroke: #1d2830; }
-  .arrowhead { fill: #1d2830; }
-  .edge .label-bg { fill: #fff; }
-  .edge .label, .node .end-name { fill: #1d2830; }
-  .handle { display: none; }
+  .app, .toast { display: none !important; }
+  .print-area { display: block; }
+  .print-area svg { width: 100%; height: auto; max-height: 95vh; }
+  @page { margin: 12mm; }
 }

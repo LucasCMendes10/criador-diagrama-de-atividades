@@ -4,6 +4,7 @@ import { createCanvas } from './canvas.js';
 import { createInspector } from './inspector.js';
 import { installConnect } from './connect.js';
 import { createRunner } from './runner.js';
+import { loadInitialDiagram, installAutosave, installFileActions } from './export.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
 const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
@@ -53,11 +54,15 @@ function renderIssuesSummary(store) {
 }
 
 function main() {
-  const store = createStore(newDefaultDiagram());
+  const store = createStore(loadInitialDiagram(newDefaultDiagram));
+  installAutosave(store);
   const canvas = createCanvas(document.getElementById('board'), store);
   installConnect(canvas, store);
   createInspector(document.getElementById('panel-element'), store);
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
+  installFileActions(document.getElementById('file-actions'), {
+    store, canvas, template: PAGE_TEMPLATE, newDiagram: newDefaultDiagram,
+  });
 
   let offset = 0;
   document.querySelectorAll('[data-add]').forEach((btn) => {
