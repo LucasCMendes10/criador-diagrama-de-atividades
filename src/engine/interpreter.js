@@ -12,7 +12,7 @@ class Run {
   constructor(d, { inputs = {}, stepLimit } = {}) {
     this.diagram = d;
     this.inputs = inputs;
-    this.stepLimit = stepLimit ?? d.settings?.stepLimit ?? DEFAULT_STEP_LIMIT;
+    this.stepLimit = [stepLimit, d.settings?.stepLimit].find((v) => Number.isInteger(v) && v > 0) ?? DEFAULT_STEP_LIMIT;
     this.status = 'ready';
     this.env = new Map();
     this.outputs = [];
@@ -100,7 +100,8 @@ class Run {
   executeAction(node, visit) {
     const action = parseAction(node.verb, node.text);
     if (action.verb === 'recebe') {
-      const raw = this.inputs[action.variable];
+      const given = this.inputs[action.variable];
+      const raw = typeof given === 'number' ? String(given) : given;
       if (typeof raw === 'string' && raw.trim() !== '') {
         const value = inferInput(raw);
         this.env.set(action.variable, value);

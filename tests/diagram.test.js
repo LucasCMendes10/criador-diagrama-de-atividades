@@ -169,3 +169,20 @@ test('deserialize recusa versão ou conteúdo inválido', () => {
   assert.throws(() => deserialize('lixo'));
   assert.throws(() => deserialize('{"version":1}'));
 });
+
+test('deserialize normaliza dados vindos de fora (plugin)', () => {
+  const d = deserialize(JSON.stringify({
+    version: 1,
+    nodes: [{ id: 'n1', type: 'action', x: 0, y: 0, verb: 'exibe', text: 5 }, { id: 'n2', type: 'end', name: null }],
+    edges: [],
+    scenarios: [{ id: 's1', name: 'x', inputs: { idade: 17 } }],
+    settings: { stepLimit: 'abc' },
+  }));
+  assert.equal(d.nodes[0].text, '5');
+  assert.equal(d.nodes[1].name, '');
+  assert.deepEqual(d.scenarios[0].inputs, { idade: '17' });
+  assert.deepEqual(d.scenarios[0].expectedOutputs, []);
+  assert.equal(d.scenarios[0].expectedEnd, '');
+  assert.equal(d.scenarios[0].hideExpected, false);
+  assert.equal(d.settings.stepLimit, 500);
+});

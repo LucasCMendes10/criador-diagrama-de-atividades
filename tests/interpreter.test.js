@@ -187,3 +187,17 @@ test('provideInput fora de espera lança', () => {
   const run = createRun(idadeDiagram());
   assert.throws(() => run.provideInput('1'));
 });
+
+test('entrada numérica (não texto) vinda do JSON é aceita', () => {
+  const run = createRun(idadeDiagram(), { inputs: { idade: 15 } });
+  drain(run);
+  assert.deepEqual(run.outputs, ['menor']);
+});
+
+test('limite de passos inválido nas configurações usa o padrão', () => {
+  const d = contadorDiagram({ increment: false });
+  d.settings.stepLimit = 'abc';
+  const run = createRun(d);
+  assert.equal(last(drain(run)).code, 'STEP_LIMIT');
+  assert.equal(run.steps, 500);
+});
