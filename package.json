@@ -1,0 +1,11 @@
+{
+  "name": "criador-diagrama-de-atividades",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Editor de diagramas de atividades com execução animada para ensino de lógica de programação",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node build.mjs"
+  }
+}
