@@ -4,6 +4,7 @@ import { createCanvas } from './canvas.js';
 import { createInspector } from './inspector.js';
 import { installConnect } from './connect.js';
 import { createRunner } from './runner.js';
+import { createScenariosPanel } from './scenarios-panel.js';
 import { loadInitialDiagram, installAutosave, installFileActions } from './export.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
@@ -60,6 +61,7 @@ function main() {
   installConnect(canvas, store);
   createInspector(document.getElementById('panel-element'), store);
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
+  createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
   installFileActions(document.getElementById('file-actions'), {
     store, canvas, template: PAGE_TEMPLATE, newDiagram: newDefaultDiagram,
   });
