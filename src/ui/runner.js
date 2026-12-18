@@ -1,0 +1,269 @@
+import { createRun } from '../engine/interpreter.js';
+import { recebeVariables } from '../engine/analysis.js';
+import { validate, hasErrors } from '../engine/validator.js';
+import { formatValue } from '../lang/values.js';
+import { getNode } from '../model/diagram.js';
+import { svgEl } from './canvas.js';
+
+const TYPE_LABEL = { number: 'número', text: 'texto' };
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+// Painel "Executar" e a animação da bolinha sobre o quadro.
+export function createRunner(el, canvas, store, { selectTab } = {}) {
+  const formValues = {};
+  const wrap = canvas.svg.parentElement;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let session = null; // { cancelled, askCancel }
+  let ball = null;
+  let speed = 1200;
+
+  el.innerHTML = `
+    <h2>Executar o fluxo</h2>
+    <label class="check"><input type="checkbox" id="run-use-form"> Preencher os valores antes de executar</label>
+    <p class="hint" id="run-form-hint"></p>
+    <div id="run-form"></div>
+    <div class="row">
+      <button type="button" class="btn btn-primary" id="run-start">Executar</button>
+      <button type="button" class="btn" id="run-stop" disabled>Parar</button>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label for="run-speed">Velocidade da bolinha</label>
+      <input type="range" id="run-speed" min="200" max="2000" step="100" value="${2200 - speed}">
+    </div>
+    <div id="run-status"></div>
+    <h3>Variáveis</h3>
+    <table class="var-table"><thead><tr><th>Nome</th><th>Valor</th><th>Tipo</th></tr></thead><tbody id="run-vars"></tbody></table>
+    <p class="hint" id="run-vars-empty">Nenhuma variável criada ainda.</p>
+    <h3>Saída</h3>
+    <ol class="output-log" id="run-output"></ol>`;
+
+  const useForm = el.querySelector('#run-use-form');
+  const formBox = el.querySelector('#run-form');
+  const formHint = el.querySelector('#run-form-hint');
+  const startBtn = el.querySelector('#run-start');
+  const stopBtn = el.querySelector('#run-stop');
+  const statusBox = el.querySelector('#run-status');
+  const varsBody = el.querySelector('#run-vars');
+  const varsEmpty = el.querySelector('#run-vars-empty');
+  const outputLog = el.querySelector('#run-output');
+  const speedInput = el.querySelector('#run-speed');
+
+  speedInput.addEventListener('input', () => { speed = 2200 - Number(speedInput.value); });
+  useForm.checked = store.get().settings.useForm;
+  useForm.addEventListener('change', () => {
+    store.update((d) => { d.settings.useForm = useForm.checked; });
+  });
+
+  function renderForm() {
+    const names = recebeVariables(store.get());
+    const show = store.get().settings.useForm;
+    useForm.checked = show;
+    formHint.textContent = show
+      ? (names.length ? 'Campo vazio: a bolinha pergunta o valor quando chegar no recebe.' : 'O diagrama ainda não tem nenhum recebe.')
+      : 'A bolinha vai parar em cada recebe e pedir o valor.';
+    if (!show) { formBox.replaceChildren(); return; }
+    const focused = document.activeElement?.dataset?.var;
+    formBox.innerHTML = names.map((name) => `
+      <div class="field">
+        <label for="run-in-${escapeHtml(name)}">${escapeHtml(name)}</label>
+        <input type="text" class="code-input" id="run-in-${escapeHtml(name)}" data-var="${escapeHtml(name)}"
+          autocomplete="off" spellcheck="false" value="${escapeHtml(formValues[name] ?? '')}">
+      </div>`).join('');
+    formBox.querySelectorAll('input').forEach((input) => {
+      input.addEventListener('input', () => { formValues[input.dataset.var] = input.value; });
+      input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') start(); });
+      if (input.dataset.var === focused) input.focus();
+    });
+  }
+
+  function setStatus(kind, text) {
+    statusBox.innerHTML = text ? `<div class="run-status ${kind}">${escapeHtml(text)}</div>` : '';
+  }
+
+  function renderVars(env, changedName) {
+    const rows = [...env.entries()].map(([name, value]) => `
+      <tr class="${name === changedName ? 'changed' : ''}">
+        <td>${escapeHtml(name)}</td>
+        <td class="value">${escapeHtml(value.type === 'text' ? `"${value.value}"` : formatValue(value))}</td>
+        <td>${TYPE_LABEL[value.type]}</td>
+      </tr>`);
+    varsBody.innerHTML = rows.join('');
+    varsEmpty.hidden = rows.length > 0;
+  }
+
+  function clearBoard() {
+    canvas.clearHighlights();
+    canvas.ballLayer.replaceChildren();
+    canvas.overlayLayer.querySelectorAll('.bubble').forEach((b) => b.remove());
+    wrap.querySelectorAll('.ask-box').forEach((b) => b.remove());
+    ball = null;
+  }
+
+  function placeBall(x, y) {
+    if (!ball) {
+      ball = svgEl('circle', { class: 'ball', r: 9 });
+      canvas.ballLayer.append(ball);
+    }
+    ball.setAttribute('cx', x);
+    ball.setAttribute('cy', y);
+  }
+
+  function moveBall(from, to) {
+    if (reducedMotion) { placeBall(to.x, to.y); return Promise.resolve(); }
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const frame = (now) => {
+        if (session?.cancelled) { resolve(); return; }
+        const t = Math.min(1, (now - t0) / speed);
+        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+        placeBall(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e);
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function bubble(node, text, kind = '') {
+    const g = svgEl('g', { class: `bubble ${kind}` });
+    const label = text.length > 60 ? `${text.slice(0, 59)}…` : text;
+    const w = Math.max(40, label.length * (kind === 'error' ? 7 : 8) + 20);
+    const x = node.x + 30;
+    const y = node.y - 62;
+    g.append(svgEl('rect', { x, y, width: w, height: 28, rx: 8 }));
+    g.append(svgEl('text', { x: x + 10, y: y + 18 }, label));
+    canvas.overlayLayer.append(g);
+    return g;
+  }
+
+  function askValue(node, variable) {
+    return new Promise((resolve) => {
+      const p = canvas.toScreen(node.x, node.y + 40);
+      const rect = wrap.getBoundingClientRect();
+      const box = document.createElement('form');
+      box.className = 'ask-box';
+      box.style.left = `${Math.max(8, p.x - rect.left - 120)}px`;
+      box.style.top = `${p.y - rect.top + 8}px`;
+      box.innerHTML = `<label for="ask-input">Valor de ${escapeHtml(variable)}</label>
+        <input id="ask-input" type="text" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn btn-primary">OK</button>`;
+      wrap.append(box);
+      const input = box.querySelector('input');
+      input.focus();
+      box.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        box.remove();
+        resolve(input.value);
+      });
+      session.askCancel = () => { box.remove(); resolve(null); };
+    });
+  }
+
+  function currentInputs() {
+    if (!store.get().settings.useForm) return {};
+    return Object.fromEntries(Object.entries(formValues).filter(([, v]) => v.trim() !== ''));
+  }
+
+  async function start(inputsOverride) {
+    if (session) return null;
+    const d = store.get();
+    selectTab?.('run');
+    if (hasErrors(validate(d))) {
+      setStatus('error', 'Corrija os erros marcados no diagrama antes de executar.');
+      return { type: 'blocked' };
+    }
+
+    clearBoard();
+    outputLog.replaceChildren();
+    renderVars(new Map());
+    setStatus('info', 'Executando…');
+    session = { cancelled: false, askCancel: null };
+    store.setMode('run');
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    const run = createRun(d, { inputs: inputsOverride ?? currentInputs() });
+    let final = null;
+    let previous = null;
+    try {
+      while (!final) {
+        const ev = run.step();
+        const node = getNode(d, ev.nodeId);
+        if (ev.viaEdgeId && previous) {
+          await moveBall(previous, node);
+        } else if (node) {
+          placeBall(node.x, node.y);
+        }
+        if (session.cancelled) { final = { type: 'stopped' }; break; }
+        if (previous) canvas.highlight(previous.id, null);
+        if (node) canvas.highlight(node.id, 'active');
+        previous = node;
+
+        if (ev.type === 'visit') {
+          if (ev.assigned) renderVars(run.env, ev.assigned.name);
+          if (ev.output !== undefined) {
+            const li = document.createElement('li');
+            li.textContent = ev.output;
+            outputLog.append(li);
+            outputLog.scrollTop = outputLog.scrollHeight;
+            const b = bubble(node, ev.output);
+            setTimeout(() => b.remove(), Math.max(1500, speed * 2));
+          }
+        } else if (ev.type === 'ask') {
+          setStatus('info', `Esperando o valor de ${ev.variable}…`);
+          const value = await askValue(node, ev.variable);
+          if (value === null || session.cancelled) { final = { type: 'stopped' }; break; }
+          run.provideInput(value);
+          renderVars(run.env, ev.variable);
+          setStatus('info', 'Executando…');
+        } else if (ev.type === 'end') {
+          final = ev;
+          setStatus('end', ev.name ? `Fim: o fluxo terminou em "${ev.name}".` : 'Fim: o fluxo terminou.');
+        } else if (ev.type === 'error') {
+          final = ev;
+          if (ev.nodeId) {
+            canvas.highlight(ev.nodeId, 'issue-error');
+            const errNode = getNode(d, ev.nodeId);
+            if (errNode) bubble(errNode, ev.message, 'error');
+          }
+          setStatus('error', ev.message);
+        }
+        if (!final) await wait(reducedMotion ? 0 : speed / 4);
+      }
+    } finally {
+      if (final?.type === 'stopped') setStatus('info', 'Execução interrompida.');
+      session = null;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      store.setMode('edit');
+    }
+    return final;
+  }
+
+  function stop() {
+    if (!session) return;
+    session.cancelled = true;
+    session.askCancel?.();
+  }
+
+  startBtn.addEventListener('click', () => start());
+  stopBtn.addEventListener('click', stop);
+
+  store.subscribe((reason) => {
+    if (reason === 'diagram' || reason === 'replace') {
+      if (!session) clearBoard();
+      renderForm();
+    }
+  });
+  renderForm();
+  renderVars(new Map());
+
+  return { start, stop };
+}

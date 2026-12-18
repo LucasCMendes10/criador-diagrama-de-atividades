@@ -3,6 +3,7 @@ import { createStore } from './store.js';
 import { createCanvas } from './canvas.js';
 import { createInspector } from './inspector.js';
 import { installConnect } from './connect.js';
+import { createRunner } from './runner.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
 const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
@@ -56,6 +57,7 @@ function main() {
   const canvas = createCanvas(document.getElementById('board'), store);
   installConnect(canvas, store);
   createInspector(document.getElementById('panel-element'), store);
+  const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
 
   let offset = 0;
   document.querySelectorAll('[data-add]').forEach((btn) => {
@@ -92,7 +94,7 @@ function main() {
   });
   renderIssuesSummary(store);
 
-  return { store, canvas, template: PAGE_TEMPLATE };
+  return { store, canvas, runner, template: PAGE_TEMPLATE };
 }
 
 main();
