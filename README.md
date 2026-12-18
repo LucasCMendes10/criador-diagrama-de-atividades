@@ -39,7 +39,7 @@ Para ligar, puxe a alça amarela de um elemento até outro, ou clique na alça e
 **Regras**
 
 - Variáveis sem acento e sem começar com número (`nota_1` sim, `média` e `1nota` não).
-- Decimais com ponto: `3.5`. Um valor digitado como `3,5` vira texto.
+- Decimais com ponto: `3.5`. Um valor digitado como `3,5` é recusado com a dica de usar ponto.
 - O tipo vem do valor digitado: número ou texto. Comparar texto com número é erro.
 - `+` com texto junta os textos; as outras contas só funcionam com números.
 - Não existe `contador++`: escreva `calcula contador = contador + 1`.
