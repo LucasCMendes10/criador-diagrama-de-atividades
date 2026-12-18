@@ -68,12 +68,13 @@ function compare(op, left, right) {
   if (left.type !== right.type) {
     throw typeMismatch(`Não dá para comparar ${TYPE_NAMES[left.type]} com ${TYPE_NAMES[right.type]}`, left, right);
   }
-  const order = left.type === 'number'
-    ? Math.sign(left.value - right.value)
-    : Math.sign(left.value.localeCompare(right.value, 'pt-BR'));
+  // Números comparados com o mesmo arredondamento que o exibe mostra (0.1 + 0.2 = 0.3).
+  const a = left.type === 'number' ? Number(left.value.toFixed(10)) : left.value;
+  const b = right.type === 'number' ? Number(right.value.toFixed(10)) : right.value;
+  const order = left.type === 'number' ? Math.sign(a - b) : Math.sign(a.localeCompare(b, 'pt-BR'));
   switch (op) {
-    case '==': return left.value === right.value;
-    case '!=': return left.value !== right.value;
+    case '==': return a === b;
+    case '!=': return a !== b;
     case '<': return order < 0;
     case '>': return order > 0;
     case '<=': return order <= 0;

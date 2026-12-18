@@ -99,3 +99,10 @@ test('curto-circuito não avalia o lado que não precisa', () => {
   assert.equal(check('a > 5 e x = 1', { a: 1 }), false);
   assert.equal(check('a = 1 ou x = 1', { a: 1 }), true);
 });
+
+test('comparação de números usa o mesmo arredondamento do exibe', () => {
+  assert.equal(check('0.1 + 0.2 = 0.3'), true);
+  assert.equal(check('preco * 1.1 == 110', { preco: 100 }), true);
+  assert.equal(check('0.1 + 0.2 > 0.3'), false);
+  assert.equal(check('1 < 1.0000001'), true);
+});
