@@ -11,10 +11,38 @@ export function embedDiagramJson(templateHtml, json) {
   return templateHtml.replace(DATA_SCRIPT, (_, open, close) => open + safe + close);
 }
 
+// Hash curto (FNV-1a) para saber de qual diagrama embutido um autosave veio.
+export function textHash(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+// Escolhe o diagrama inicial. Com diagrama embutido, o autosave só vale se foi feito
+// a partir desse mesmo conteúdo embutido (outro exercício pode ter o mesmo id).
+// Sem embutido, vale o autosave mais recente; null se não houver nada.
+export function pickInitialDiagram(embedded, embeddedHash, entries) {
+  if (embedded) {
+    const own = entries
+      .filter((e) => e.base === embeddedHash && e.diagram.id === embedded.id)
+      .sort((a, b) => b.savedAt - a.savedAt)[0];
+    return own ? own.diagram : embedded;
+  }
+  const latest = [...entries].sort((a, b) => b.savedAt - a.savedAt)[0];
+  return latest ? latest.diagram : null;
+}
+
+function embeddedText() {
+  const text = document.getElementById('diagram-data')?.textContent.trim();
+  return text && text !== 'null' ? text : null;
+}
+
 export function readEmbeddedDiagram() {
-  const el = document.getElementById('diagram-data');
-  const text = el?.textContent.trim();
-  if (!text || text === 'null') return null;
+  const text = embeddedText();
+  if (!text) return null;
   try {
     return deserialize(text);
   } catch {
@@ -22,43 +50,42 @@ export function readEmbeddedDiagram() {
   }
 }
 
-function readAutosave(key) {
+function readAutosaves() {
+  const entries = [];
   try {
-    const entry = JSON.parse(localStorage.getItem(key));
-    return entry && typeof entry.json === 'string' ? { savedAt: entry.savedAt ?? 0, diagram: deserialize(entry.json) } : null;
-  } catch {
-    return null;
-  }
-}
-
-// Diagrama inicial: o salvo automaticamente tem prioridade sobre o embutido de mesmo id
-// (o embutido conta como mais antigo); sem embutido, o autosave mais recente.
-export function loadInitialDiagram(fallback) {
-  const embedded = readEmbeddedDiagram();
-  try {
-    if (embedded) {
-      return readAutosave(AUTOSAVE_PREFIX + embedded.id)?.diagram ?? embedded;
-    }
-    let latest = null;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key?.startsWith(AUTOSAVE_PREFIX)) continue;
-      const entry = readAutosave(key);
-      if (entry && (!latest || entry.savedAt > latest.savedAt)) latest = entry;
+      try {
+        const entry = JSON.parse(localStorage.getItem(key));
+        if (entry && typeof entry.json === 'string') {
+          entries.push({ savedAt: entry.savedAt ?? 0, base: entry.base ?? null, diagram: deserialize(entry.json) });
+        }
+      } catch {
+        // entrada corrompida: ignora
+      }
     }
-    if (latest) return latest.diagram;
   } catch {
     // localStorage indisponível (ex.: modo privado): segue sem autosave.
   }
-  return embedded ?? fallback();
+  return entries;
 }
 
-export function installAutosave(store) {
+// Diagrama inicial e o hash do conteúdo embutido (base para os próximos autosaves).
+export function loadInitialDiagram(fallback) {
+  const text = embeddedText();
+  const embedded = readEmbeddedDiagram();
+  const base = embedded ? textHash(text) : null;
+  const diagram = pickInitialDiagram(embedded, base, readAutosaves()) ?? fallback();
+  return { diagram, base };
+}
+
+export function installAutosave(store, base = null) {
   let timer = null;
   const save = () => {
     try {
       const d = store.get();
-      localStorage.setItem(AUTOSAVE_PREFIX + d.id, JSON.stringify({ savedAt: Date.now(), json: serialize(d) }));
+      localStorage.setItem(AUTOSAVE_PREFIX + d.id, JSON.stringify({ savedAt: Date.now(), base, json: serialize(d) }));
     } catch {
       // sem espaço ou sem permissão: o aluno ainda pode exportar.
     }

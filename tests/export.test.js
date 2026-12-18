@@ -26,3 +26,17 @@ test('embutir de novo substitui o conteúdo anterior', () => {
   assert.equal(second.match(/id="diagram-data"/g).length, 1);
   assert.deepEqual(JSON.parse(extract(second)), { b: '$& $1' });
 });
+
+test('autosave só substitui o diagrama embutido se veio dele mesmo', async () => {
+  const { pickInitialDiagram, textHash } = await import('../src/ui/export.js');
+  const embedded = { id: 'x', nodes: ['embutido'] };
+  const hash = textHash('{"id":"x"}');
+  assert.equal(typeof hash, 'string');
+  assert.notEqual(hash, textHash('{"id":"y"}'));
+  const saved = { savedAt: 5, base: hash, diagram: { id: 'x', nodes: ['salvo'] } };
+  const other = { savedAt: 9, base: 'outro', diagram: { id: 'x', nodes: ['de outro exercício'] } };
+  assert.equal(pickInitialDiagram(embedded, hash, [saved]), saved.diagram);
+  assert.equal(pickInitialDiagram(embedded, hash, [other]), embedded);
+  assert.equal(pickInitialDiagram(null, null, [saved, other]), other.diagram);
+  assert.equal(pickInitialDiagram(null, null, []), null);
+});

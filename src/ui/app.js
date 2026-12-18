@@ -55,8 +55,9 @@ function renderIssuesSummary(store) {
 }
 
 function main() {
-  const store = createStore(loadInitialDiagram(newDefaultDiagram));
-  installAutosave(store);
+  const initial = loadInitialDiagram(newDefaultDiagram);
+  const store = createStore(initial.diagram);
+  installAutosave(store, initial.base);
   const canvas = createCanvas(document.getElementById('board'), store);
   installConnect(canvas, store);
   createInspector(document.getElementById('panel-element'), store);
