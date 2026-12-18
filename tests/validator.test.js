@@ -162,3 +162,16 @@ test('hasErrors', () => {
   assert.equal(hasErrors([{ severity: 'warning' }]), false);
   assert.equal(hasErrors([{ severity: 'warning' }, { severity: 'error' }]), true);
 });
+
+test('se dentro de laço não ganha aviso de laço', () => {
+  const d = build({
+    nodes: {
+      s: start(), r: recebe('n'), init: calcula('i = 0'),
+      loop: decision('i < 3'), inner: decision('n > 5'),
+      big: exibe('"grande"'), small: exibe('"pequeno"'), inc: calcula('i = i + 1'), f: end(),
+    },
+    edges: [['s', 'r'], ['r', 'init'], ['init', 'loop'], ['loop', 'inner', 'true'], ['loop', 'f', 'false'],
+      ['inner', 'big', 'true'], ['inner', 'small', 'false'], ['big', 'inc'], ['small', 'inc'], ['inc', 'loop']],
+  });
+  assert.deepEqual(validate(d), []);
+});

@@ -205,10 +205,13 @@ function checkLoops(d, issues) {
   const byId = new Map(d.nodes.map((n) => [n.id, n]));
   for (const component of stronglyConnected(d)) {
     if (component.length < 2) continue;
+    const members = new Set(component);
     const changedInLoop = new Set(component.flatMap((id) => nodeDefs(byId.get(id))));
     for (const id of component) {
       const node = byId.get(id);
       if (node.type !== 'decision') continue;
+      // Só o losango que pode sair do laço decide se ele termina; um "se" interno não.
+      if (!outgoing(d, id).some((e) => !members.has(e.to))) continue;
       const uses = nodeUses(node);
       if (uses.length > 0 && !uses.some((v) => changedInLoop.has(v))) {
         issues.push(issueWarning('LOOP_NO_CHANGE',
