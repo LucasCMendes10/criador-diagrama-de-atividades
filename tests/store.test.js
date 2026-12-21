@@ -14,3 +14,128 @@ test('replace com projeto quebrado não troca o projeto atual', () => {
   assert.equal(store.project, before);
   assert.deepEqual(reasons, []);
 });
+
+import { addNode } from '../src/model/diagram.js';
+import { addTab } from '../src/model/project.js';
+
+function clockStore() {
+  let t = 0;
+  const project = createProject();
+  project.tabs[0].nodes = [];
+  const store = createStore(project, { now: () => t });
+  return { store, tick: (ms) => { t += ms; } };
+}
+const nodeCount = (store) => store.get().nodes.length;
+
+test('desfazer e refazer uma mudança', () => {
+  const { store } = clockStore();
+  const reasons = [];
+  store.subscribe((r) => reasons.push(r));
+  assert.equal(store.canUndo, false);
+  store.update((d) => addNode(d, 'action'));
+  assert.equal(store.canUndo, true);
+  assert.equal(store.undo(), true);
+  assert.equal(nodeCount(store), 0);
+  assert.equal(reasons.at(-1), 'history');
+  assert.equal(store.canRedo, true);
+  assert.equal(store.redo(), true);
+  assert.equal(nodeCount(store), 1);
+});
+
+test('mudanças do mesmo grupo seguidas viram um passo', () => {
+  const { store, tick } = clockStore();
+  store.update((d) => addNode(d, 'action'), { group: 'texto:n1' });
+  tick(300);
+  store.update((d) => addNode(d, 'action'), { group: 'texto:n1' });
+  store.undo();
+  assert.equal(nodeCount(store), 0);
+  assert.equal(store.canUndo, false);
+});
+
+test('endGroup encerra o grupo mesmo com o mesmo nome', () => {
+  const { store } = clockStore();
+  store.update((d) => addNode(d, 'action'), { group: 'move:n1' });
+  store.endGroup();
+  store.update((d) => addNode(d, 'action'), { group: 'move:n1' });
+  store.undo();
+  assert.equal(nodeCount(store), 1);
+});
+
+test('mesmo grupo depois de 1 s vira passo novo', () => {
+  const { store, tick } = clockStore();
+  store.update((d) => addNode(d, 'action'), { group: 'texto:n1' });
+  tick(1500);
+  store.update((d) => addNode(d, 'action'), { group: 'texto:n1' });
+  store.undo();
+  assert.equal(nodeCount(store), 1);
+});
+
+test('trocar de aba e selecionar não entram no histórico', () => {
+  const { store } = clockStore();
+  store.updateProject((p) => addTab(p));
+  const [a, b] = store.project.tabs;
+  store.setActiveTab(a.id);
+  store.setSelection({ nodeId: 'x' });
+  store.undo();
+  assert.equal(store.project.tabs.length, 1);
+  assert.ok(b);
+});
+
+test('desfazer volta para a aba onde a mudança aconteceu', () => {
+  const { store } = clockStore();
+  store.updateProject((p) => addTab(p));
+  const [a, b] = store.project.tabs;
+  const before = nodeCount(store);
+  store.update((d) => addNode(d, 'action'));
+  store.setActiveTab(a.id);
+  store.undo();
+  assert.equal(store.project.activeTabId, b.id);
+  assert.equal(nodeCount(store), before);
+});
+
+test('histórico guarda no máximo 100 passos', () => {
+  const { store } = clockStore();
+  for (let i = 0; i < 105; i++) store.update((d) => addNode(d, 'action'));
+  let undos = 0;
+  while (store.undo()) undos++;
+  assert.equal(undos, 100);
+  assert.equal(nodeCount(store), 5);
+});
+
+test('mudança nova apaga o refazer', () => {
+  const { store } = clockStore();
+  store.update((d) => addNode(d, 'action'));
+  store.undo();
+  store.update((d) => addNode(d, 'decision'));
+  assert.equal(store.canRedo, false);
+});
+
+test('desfazer um replace volta também o arquivo aberto', () => {
+  const { store } = clockStore();
+  store.setFileHandle('A');
+  const other = createProject();
+  store.replace(other, { fileHandle: 'B' });
+  assert.equal(store.fileHandle, 'B');
+  assert.equal(store.project, other);
+  store.undo();
+  assert.equal(store.fileHandle, 'A');
+  assert.notEqual(store.project.id, other.id);
+  store.redo();
+  assert.equal(store.fileHandle, 'B');
+});
+
+test('desfazer não funciona durante a execução', () => {
+  const { store } = clockStore();
+  store.update((d) => addNode(d, 'action'));
+  store.setMode('run');
+  assert.equal(store.undo(), false);
+  assert.equal(nodeCount(store), 1);
+});
+
+test('desfazer limpa a seleção', () => {
+  const { store } = clockStore();
+  store.update((d) => addNode(d, 'action'));
+  store.setSelection({ nodeId: 'n1' });
+  store.undo();
+  assert.deepEqual(store.selection, { nodeId: null, edgeId: null });
+});
