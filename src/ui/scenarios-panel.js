@@ -161,7 +161,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
     if (editing) renderForm(); else renderList();
   }
 
-  function blockedMessage() {
+  function scenarioBlock() {
     return blockedMessage(store.get());
   }
 
@@ -174,7 +174,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
     const d = store.get();
     const scenario = d.scenarios.find((s) => s.id === id);
     if (!scenario || store.mode !== 'edit') return;
-    const blocked = blockedMessage();
+    const blocked = scenarioBlock();
     if (blocked) { setMessage(blocked); return; }
     const result = runScenario(d, scenario);
     // Com entrada faltando não anima: a bolinha pararia pedindo o valor.
@@ -189,7 +189,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
   }
 
   function runAll() {
-    const blocked = blockedMessage();
+    const blocked = scenarioBlock();
     if (blocked) { setMessage(blocked); return; }
     const d = store.get();
     for (const s of d.scenarios) {
