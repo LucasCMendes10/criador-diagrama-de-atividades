@@ -58,6 +58,28 @@ export function nearestSide(node, point) {
   return best;
 }
 
+// Lado de chegada escolhido ao soltar uma linha: só quando o ponto está fora do elemento
+// ou a até `tolerance` px da borda; soltar no meio do elemento deixa a chegada automática (null).
+export function dropSide(node, point, tolerance = 16) {
+  const { w, h } = nodeSize(node);
+  const dx = point.x - node.x;
+  const dy = point.y - node.y;
+  let gap; // distância até a borda (positiva = dentro)
+  if (node.type === 'start' || node.type === 'end') {
+    gap = w / 2 - Math.hypot(dx, dy);
+  } else if (node.type === 'decision') {
+    gap = (1 - (Math.abs(dx) / (w / 2) + Math.abs(dy) / (h / 2))) * Math.min(w, h) / 2;
+  } else {
+    gap = Math.min(w / 2 - Math.abs(dx), h / 2 - Math.abs(dy));
+  }
+  if (gap > tolerance) return null;
+  if (node.type === 'action' && gap >= 0) {
+    if (w / 2 - Math.abs(dx) < h / 2 - Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+    return dy > 0 ? 'bottom' : 'top';
+  }
+  return nearestSide(node, point);
+}
+
 // Rota em ângulo reto entre dois elementos. opts: exitSide, entrySide (lados escolhidos)
 // e mid (posição do trecho do meio, quando a forma tem um). middle = trecho arrastável:
 // { axis: 'x' (anda para os lados) | 'y' (anda para cima/baixo), a, b } ou null.

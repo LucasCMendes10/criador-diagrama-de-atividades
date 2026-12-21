@@ -310,7 +310,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
 
   store.subscribe((reason) => {
     if (reason === 'replace') formsByTab.clear();
-    if (reason === 'project') {
+    if (reason === 'project' || reason === 'history') {
       for (const id of formsByTab.keys()) if (!store.project.tabs.some((t) => t.id === id)) formsByTab.delete(id);
     }
     if ((reason === 'tab' || reason === 'replace' || reason === 'history') && !session) {

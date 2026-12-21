@@ -61,8 +61,9 @@ function installHistory(store) {
   redoBtn.addEventListener('click', () => store.redo());
   document.addEventListener('keydown', (ev) => {
     if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
-    // Dentro de um campo de texto vale o desfazer do próprio campo.
-    if (ev.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    // Dentro de um campo de texto vale o desfazer do próprio campo; com uma janela aberta, nada.
+    if (ev.target.closest?.('textarea, [contenteditable], input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit])')) return;
+    if (document.querySelector('dialog[open]')) return;
     const key = ev.key.toLowerCase();
     if (key === 'z' && !ev.shiftKey) { ev.preventDefault(); store.undo(); }
     if (key === 'y') { ev.preventDefault(); store.redo(); }

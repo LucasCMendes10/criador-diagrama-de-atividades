@@ -1,6 +1,6 @@
 import { getNode, connect, connectionMessage, newEdgeLabel } from '../model/diagram.js';
 import { svgEl } from './canvas.js';
-import { nodePort, nearestSide } from './geometry.js';
+import { nodePort, nearestSide, dropSide } from './geometry.js';
 import { showToast } from './toast.js';
 
 // Ligar elementos de dois jeitos:
@@ -62,7 +62,8 @@ export function installConnect(canvas, store) {
     const a = getNode(d, fromId);
     const b = getNode(d, toId);
     if (!a || !b || a.id === b.id) return;
-    const toSide = nearestSide(b, canvas.toBoard(clientX, clientY));
+    // Soltar no meio do destino deixa a chegada automática; perto de uma borda escolhe o lado.
+    const toSide = dropSide(b, canvas.toBoard(clientX, clientY)) ?? undefined;
     // A linha pode ser invertida pelo modelo (saída → x, x → entrada); o rótulo é do losango de origem real.
     const realFrom = a.type === 'end' || b.type === 'start' ? b : a;
     const label = newEdgeLabel(d, realFrom.id);
@@ -102,7 +103,17 @@ export function installConnect(canvas, store) {
     } else {
       edgeDrag = { kind: 'mid', edgeId: target.dataset.edgeMid, axis: target.dataset.axis };
     }
+    store.gestureActive = true;
     svg.setPointerCapture(ev.pointerId);
+  }
+
+  // Arraste interrompido pelo navegador (pointercancel): encerra sem aplicar a ponta.
+  function abortEdgeDrag() {
+    if (!edgeDrag) return;
+    edgeDrag = null;
+    store.gestureActive = false;
+    store.endGroup();
+    canvas.render();
   }
 
   function moveEdgeDrag(ev) {
@@ -124,6 +135,7 @@ export function installConnect(canvas, store) {
   function endEdgeDrag(ev) {
     const drag = edgeDrag;
     edgeDrag = null;
+    store.gestureActive = false;
     if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
     store.endGroup();
     if (drag.kind !== 'end') return;
@@ -220,6 +232,9 @@ export function installConnect(canvas, store) {
     if (target && target !== fromId) finish(fromId, fromSide, target, ev.clientX, ev.clientY);
   });
 
+  svg.addEventListener('pointercancel', abortEdgeDrag);
+  svg.addEventListener('lostpointercapture', () => { if (edgeDrag) abortEdgeDrag(); });
+
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') { cancel(); closeMenu(); }
   });
@@ -229,6 +244,7 @@ export function installConnect(canvas, store) {
   document.addEventListener('keydown', (ev) => {
     if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 'z') return;
     if (!pending && !menu) return;
+    if (ev.target.closest?.('textarea, [contenteditable], input:not([type=checkbox]):not([type=radio]):not([type=range])')) return;
     ev.preventDefault();
     ev.stopPropagation();
     cancel();

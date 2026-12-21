@@ -76,7 +76,7 @@ function arrowDefs() {
   const defs = svgEl('defs');
   const marker = svgEl('marker', {
     id: 'arrow', viewBox: '0 0 10 10', refX: 9, refY: 5,
-    markerWidth: 8, markerHeight: 8, orient: 'auto-start-reverse',
+    markerWidth: 8, markerHeight: 8, orient: 'auto',
   });
   marker.append(svgEl('path', { class: 'arrowhead', d: 'M0,0 L10,5 L0,10 z' }));
   defs.append(marker);
@@ -222,6 +222,7 @@ export function createCanvas(svg, store) {
       if (store.mode !== 'edit') return;
       const p = toBoard(ev.clientX, ev.clientY);
       drag = { kind: 'node', id: node.id, dx: p.x - node.x, dy: p.y - node.y, moved: false };
+      store.gestureActive = true;
     } else if (edgeG) {
       store.setSelection({ edgeId: edgeG.dataset.edge });
       return;
@@ -256,7 +257,7 @@ export function createCanvas(svg, store) {
   function endDrag(ev) {
     if (!drag) return;
     if (drag.kind === 'pan' && !drag.moved) store.setSelection({});
-    if (drag.kind === 'node') store.endGroup();
+    if (drag.kind === 'node') { store.endGroup(); store.gestureActive = false; }
     drag = null;
     svg.classList.remove('panning');
     if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
@@ -347,7 +348,10 @@ export function createCanvas(svg, store) {
       const cs = getComputedStyle(el);
       for (const prop of shapeProps) {
         const value = cs.getPropertyValue(prop);
-        if (value && value !== 'normal') el.setAttribute(prop, value);
+        if (!value || value === 'normal') continue;
+        // Transparente vira "none": visualizadores antigos desenham rgba(…, 0) como preto.
+        const transparent = value === 'transparent' || /^rgba\(.*,\s*0\)$/.test(value);
+        el.setAttribute(prop, transparent && (prop === 'fill' || prop === 'stroke') ? 'none' : value);
       }
       if (el.tagName === 'text') {
         for (const prop of textProps) el.setAttribute(prop, cs.getPropertyValue(prop));
@@ -363,7 +367,7 @@ export function createCanvas(svg, store) {
 
   store.subscribe((reason) => {
     if (reason === 'replace') views.clear();
-    if (reason === 'project') {
+    if (reason === 'project' || reason === 'history') {
       for (const id of views.keys()) if (!store.project.tabs.some((t) => t.id === id)) views.delete(id);
     }
     if (reason === 'tab' || reason === 'replace' || reason === 'history') {

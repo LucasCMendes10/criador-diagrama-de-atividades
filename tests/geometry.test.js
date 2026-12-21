@@ -230,3 +230,13 @@ test('lados forçados e mid quaisquer: sempre trechos retos', () => {
     }
   }
 });
+
+test('dropSide: só escolhe lado perto da borda ou fora do elemento', async () => {
+  const { dropSide } = await import('../src/ui/geometry.js');
+  const b = action(0, 200);
+  assert.equal(dropSide(b, { x: 10, y: 205 }), null);
+  assert.equal(dropSide(b, { x: 0, y: 176 }), 'top');
+  assert.equal(dropSide(b, { x: -75, y: 200 }), 'left');
+  assert.equal(dropSide(b, { x: 0, y: 260 }), 'bottom');
+  assert.equal(dropSide(b, { x: 300, y: 200 }), 'right');
+});
