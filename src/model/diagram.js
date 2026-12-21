@@ -129,10 +129,10 @@ export function addScenario(d, props = {}) {
     name: '',
     inputs: {},
     expectedOutputs: [],
-    expectedEnd: '',
     hideExpected: false,
     ...props,
   };
+  delete scenario.expectedEnd;
   d.scenarios.push(scenario);
   return scenario;
 }
@@ -169,7 +169,6 @@ function normalizeScenario(s, i) {
     name: asText(s?.name),
     inputs,
     expectedOutputs: Array.isArray(s?.expectedOutputs) ? s.expectedOutputs.map(asText) : [],
-    expectedEnd: asText(s?.expectedEnd),
     hideExpected: Boolean(s?.hideExpected),
   };
 }

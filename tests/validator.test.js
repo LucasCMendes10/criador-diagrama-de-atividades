@@ -86,7 +86,7 @@ test('ação sem saída e losango sem saída são erros', () => {
 test('losango com uma saída só é aviso, não bloqueia', () => {
   const d = idadeDiagram({ withFalse: false });
   // o ramo "maior" fica solto sem a linha false; remove para isolar o caso
-  d.nodes = d.nodes.filter((n) => n.id !== 'maior' && n.id !== 'fimMaior');
+  d.nodes = d.nodes.filter((n) => n.id !== 'maior');
   d.edges = d.edges.filter((e) => e.from !== 'maior');
   const issues = validate(d);
   assert.deepEqual(codes(issues), ['DECISION_ONE_BRANCH@d']);
@@ -174,4 +174,15 @@ test('se dentro de laço não ganha aviso de laço', () => {
       ['inner', 'big', 'true'], ['inner', 'small', 'false'], ['big', 'inc'], ['small', 'inc'], ['inc', 'loop']],
   });
   assert.deepEqual(validate(d), []);
+});
+
+test('só pode existir um círculo de saída', () => {
+  const d = build({
+    nodes: { s: start(), r: receber('x'), d: decision('x > 1'), f1: end(), f2: end() },
+    edges: [['s', 'r'], ['r', 'd'], ['d', 'f1', 'true'], ['d', 'f2', 'false']],
+  });
+  const issues = validate(d).filter((i) => i.code === 'MULTIPLE_END');
+  assert.deepEqual(issues.map((i) => i.nodeId).sort(), ['f1', 'f2']);
+  assert.equal(issues[0].severity, 'error');
+  assert.match(issues[0].message, /Só pode existir um círculo de saída/);
 });

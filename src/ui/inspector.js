@@ -78,13 +78,7 @@ export function createInspector(el, store) {
           Ligue uma saída true e uma false.</span>
         </div>`;
     } else if (node?.type === 'end') {
-      el.innerHTML = html`
-        <h2>Saída</h2>
-        <div class="field">
-          <label for="insp-name">Nome (opcional)</label>
-          <input type="text" id="insp-name" autocomplete="off" placeholder="Aprovado" value="${node.name ?? ''}" ${disabled}>
-          <span class="hint">Os cenários de teste podem conferir em qual saída o fluxo terminou.</span>
-        </div>`;
+      el.innerHTML = '<h2>Saída</h2><p class="hint">Fim do fluxo: todos os caminhos terminam aqui. Só existe um círculo de saída por diagrama.</p>';
     } else if (node?.type === 'start') {
       el.innerHTML = '<h2>Entrada</h2><p class="hint">Início do fluxo: a bolinha nasce aqui. Ligue a entrada ao primeiro passo.</p>';
     } else if (edge) {
@@ -112,7 +106,6 @@ export function createInspector(el, store) {
     };
     bind('#insp-text', 'text');
     bind('#insp-cond', 'condition');
-    bind('#insp-name', 'name');
     el.querySelector('#insp-verb')?.addEventListener('change', (ev) => {
       store.update((dd) => updateNode(dd, node.id, { verb: ev.target.value }));
     });

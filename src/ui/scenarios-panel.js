@@ -27,9 +27,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
   let editing = null; // null | 'new' | id do cenário
   let signature = flowSignature(store.get());
 
-  function endNames() {
-    return [...new Set(store.get().nodes.filter((n) => n.type === 'end' && n.name?.trim()).map((n) => n.name.trim()))];
-  }
+
 
   function resultDetail(result) {
     if (!result) return '';
@@ -49,7 +47,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
       const hidden = s.hideExpected && !revealed.has(s.id);
       const expected = hidden
         ? '<span class="hint">Saída esperada escondida até executar</span>'
-        : `Esperado: ${s.expectedOutputs.map((o) => `'${esc(o)}'`).join(', ')}${s.expectedEnd ? ` · termina em ${esc(s.expectedEnd)}` : ''}`;
+        : `Esperado: ${s.expectedOutputs.map((o) => `'${esc(o)}'`).join(', ')}`;
       return `
         <li class="scenario" data-id="${esc(s.id)}">
           <div class="scenario-head">
@@ -92,9 +90,8 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
   function renderForm() {
     const d = store.get();
     const existing = editing === 'new' ? null : d.scenarios.find((s) => s.id === editing);
-    const s = existing ?? { name: '', inputs: {}, expectedOutputs: [], expectedEnd: '', hideExpected: false };
+    const s = existing ?? { name: '', inputs: {}, expectedOutputs: [], hideExpected: false };
     const vars = receberVariables(d);
-    const ends = endNames();
     el.innerHTML = `
       <h2>${existing ? 'Editar cenário' : 'Novo cenário'}</h2>
       <form id="sc-form">
@@ -113,14 +110,6 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
           <textarea id="sc-expected" class="code-input" spellcheck="false">${esc(s.expectedOutputs.join('\n'))}</textarea>
           <span class="hint">O que cada exibir deve mostrar. Obrigatório.</span>
         </div>
-        <div class="field">
-          <label for="sc-end">Deve terminar em</label>
-          <select id="sc-end">
-            <option value="">Não conferir</option>
-            ${ends.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
-          </select>
-          ${ends.length ? '' : '<span class="hint">Dê nome aos círculos de saída para poder conferir onde o fluxo termina.</span>'}
-        </div>
         <label class="check"><input type="checkbox" id="sc-hide" ${s.hideExpected ? 'checked' : ''}> Esconder a saída esperada até executar</label>
         <p class="hint" id="sc-form-error" role="alert"></p>
         <div class="row">
@@ -128,7 +117,6 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
           <button type="button" class="btn" id="sc-cancel">Cancelar</button>
         </div>
       </form>`;
-    el.querySelector('#sc-end').value = s.expectedEnd ?? '';
     el.querySelector('#sc-cancel').addEventListener('click', () => { editing = null; render(); });
     el.querySelector('#sc-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
@@ -150,7 +138,6 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
         name: el.querySelector('#sc-name').value.trim() || `Cenário ${d.scenarios.length + (existing ? 0 : 1)}`,
         inputs,
         expectedOutputs,
-        expectedEnd: el.querySelector('#sc-end').value,
         hideExpected: el.querySelector('#sc-hide').checked,
       };
       const id = editing;

@@ -189,7 +189,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .node .code.placeholder { fill: #9aa7af; font-style: italic; }
 
-.node .end-name { font: 600 12px var(--ui-font); fill: var(--chalk); }
 
 .node.selected .shape { stroke: var(--select); stroke-width: 3; }
 
@@ -424,7 +423,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .paper .edge .line { stroke: #1d2830; }
 .paper .arrowhead { fill: #1d2830; }
 .paper .edge .label-bg { fill: #fff; }
-.paper .edge .label, .paper .node .end-name { fill: #1d2830; }
+.paper .edge .label { fill: #1d2830; }
 .paper .node-end .ring { stroke: #fff; }
 .paper .node-action .shape, .paper .node-decision .shape { stroke: #1d2830; }
 

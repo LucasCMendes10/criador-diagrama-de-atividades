@@ -38,8 +38,7 @@ function renderNodeShape(node) {
     title.textContent = 'Entrada: a bolinha nasce aqui';
   } else if (node.type === 'end') {
     g.append(svgEl('circle', { class: 'shape', r: 18 }), svgEl('circle', { class: 'ring', r: 11 }));
-    if (node.name) g.append(svgEl('text', { class: 'end-name', y: 36, 'text-anchor': 'middle' }, truncate(node.name, 22)));
-    title.textContent = node.name ? `Saída: ${node.name}` : 'Saída';
+    title.textContent = 'Saída: todos os caminhos terminam aqui';
   } else if (node.type === 'action') {
     g.append(svgEl('rect', { class: 'shape', x: -80, y: -28, width: 160, height: 56, rx: 8 }));
     const verb = VERB_HINT[node.verb] ?? 'ação';
@@ -258,7 +257,7 @@ export function createCanvas(svg, store) {
     for (const n of d.nodes) {
       const { w, h } = nodeSize(n);
       minX = Math.min(minX, n.x - w / 2); maxX = Math.max(maxX, n.x + w / 2);
-      minY = Math.min(minY, n.y - h / 2); maxY = Math.max(maxY, n.y + h / 2 + (n.type === 'end' && n.name ? 24 : 0));
+      minY = Math.min(minY, n.y - h / 2); maxY = Math.max(maxY, n.y + h / 2);
     }
     if (!Number.isFinite(minX)) { minX = 0; minY = 0; maxX = 200; maxY = 100; }
     const width = maxX - minX + pad * 2;

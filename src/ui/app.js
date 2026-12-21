@@ -1,5 +1,6 @@
 import { createDiagram, addNode } from '../model/diagram.js';
 import { createStore } from './store.js';
+import { showToast } from './toast.js';
 import { createCanvas } from './canvas.js';
 import { createInspector } from './inspector.js';
 import { installConnect } from './connect.js';
@@ -13,7 +14,7 @@ const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
 export function newDefaultDiagram() {
   const d = createDiagram();
   addNode(d, 'start', { x: 360, y: 96 });
-  addNode(d, 'end', { x: 360, y: 456, name: 'Fim' });
+  addNode(d, 'end', { x: 360, y: 456 });
   return d;
 }
 
@@ -71,6 +72,10 @@ function main() {
   document.querySelectorAll('[data-add]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (store.mode !== 'edit') return;
+      if (btn.dataset.add === 'end' && store.get().nodes.some((n) => n.type === 'end')) {
+        showToast('Só pode existir um círculo de saída; ligue todos os caminhos a ele');
+        return;
+      }
       const c = canvas.centerOfView();
       offset = (offset + 24) % 120;
       let node;

@@ -41,8 +41,12 @@ function checkStructure(d, issues) {
   if (starts.length > 1) {
     for (const s of starts) issues.push(issueError('MULTIPLE_START', 'Só pode existir um círculo verde de entrada', s.id));
   }
-  if (!d.nodes.some((n) => n.type === 'end')) {
-    issues.push(issueError('NO_END', 'Falta um círculo vermelho de saída'));
+  const ends = d.nodes.filter((n) => n.type === 'end');
+  if (ends.length === 0) issues.push(issueError('NO_END', 'Falta o círculo vermelho de saída'));
+  if (ends.length > 1) {
+    for (const e of ends) {
+      issues.push(issueError('MULTIPLE_END', 'Só pode existir um círculo de saída; ligue todos os caminhos a ele', e.id));
+    }
   }
 
   for (const node of d.nodes) {

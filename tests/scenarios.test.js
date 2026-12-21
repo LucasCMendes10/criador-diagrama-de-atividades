@@ -4,14 +4,14 @@ import { runScenario } from '../src/engine/scenarios.js';
 import { build, start, end, exibir, idadeDiagram, contadorDiagram } from './helpers.js';
 
 const scenario = (props) => ({
-  id: 's1', name: 'x', inputs: {}, expectedOutputs: [], expectedEnd: '', hideExpected: false, ...props,
+  id: 's1', name: 'x', inputs: {}, expectedOutputs: [], hideExpected: false, ...props,
 });
 
 test('pass quando saída bate', () => {
   const r = runScenario(idadeDiagram(), scenario({ inputs: { idade: '15' }, expectedOutputs: ['menor'] }));
   assert.equal(r.status, 'pass');
   assert.deepEqual(r.outputs, ['menor']);
-  assert.equal(r.endName, 'Menor');
+  assert.ok(!('endName' in r));
   assert.deepEqual(r.mismatches, []);
 });
 
@@ -34,16 +34,11 @@ test('quantidade de saídas diferente', () => {
   assert.ok(r.mismatches.includes('Esperava 2 saídas, saíram 1'));
 });
 
-test('círculo final esperado', () => {
-  const ok = runScenario(idadeDiagram(), scenario({
-    inputs: { idade: '15' }, expectedOutputs: ['menor'], expectedEnd: 'Menor',
+test('expectedEnd legado é ignorado (saída única)', () => {
+  const r = runScenario(idadeDiagram(), scenario({
+    inputs: { idade: '15' }, expectedOutputs: ['menor'], expectedEnd: 'Outro',
   }));
-  assert.equal(ok.status, 'pass');
-  const ko = runScenario(idadeDiagram(), scenario({
-    inputs: { idade: '15' }, expectedOutputs: ['menor'], expectedEnd: 'Maior',
-  }));
-  assert.equal(ko.status, 'fail');
-  assert.deepEqual(ko.mismatches, ["Esperava terminar em 'Maior', terminou em 'Menor'"]);
+  assert.equal(r.status, 'pass');
 });
 
 test('loop infinito tem status próprio', () => {

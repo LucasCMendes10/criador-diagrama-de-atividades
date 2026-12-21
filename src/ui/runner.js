@@ -240,7 +240,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
           setStatus('info', 'Executando…');
         } else if (ev.type === 'end') {
           final = ev;
-          setStatus('end', ev.name ? `Fim: o fluxo terminou em "${ev.name}".` : 'Fim: o fluxo terminou.');
+          setStatus('end', 'Fim: o fluxo chegou na saída.');
         } else if (ev.type === 'error') {
           final = ev;
           if (ev.nodeId) {

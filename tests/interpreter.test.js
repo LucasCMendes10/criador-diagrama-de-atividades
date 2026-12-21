@@ -34,7 +34,7 @@ test('com inputs: menor de idade', () => {
   const run = createRun(idadeDiagram(), { inputs: { idade: '15' } });
   const events = drain(run);
   assert.deepEqual(run.outputs, ['menor']);
-  assert.deepEqual(last(events), { type: 'end', nodeId: 'fimMenor', viaEdgeId: 'e4', name: 'Menor' });
+  assert.deepEqual(last(events), { type: 'end', nodeId: 'fim', viaEdgeId: 'e4' });
   assert.equal(run.status, 'ended');
   const recebeEvent = events.find((e) => e.nodeId === 'r');
   assert.deepEqual(recebeEvent.assigned, { name: 'idade', value: { type: 'number', value: 15 } });

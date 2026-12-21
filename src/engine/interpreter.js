@@ -79,7 +79,7 @@ class Run {
         return visit;
       case 'end':
         this.status = 'ended';
-        return { type: 'end', nodeId: node.id, viaEdgeId, name: node.name ?? '' };
+        return { type: 'end', nodeId: node.id, viaEdgeId };
       case 'decision': {
         const holds = evaluateCondition(parseCondition(node.condition ?? ''), this.env);
         const branch = holds ? 'true' : 'false';

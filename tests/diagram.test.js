@@ -149,7 +149,7 @@ test('removeEdge', () => {
 test('cenários: adicionar, atualizar, remover', () => {
   const { d } = setup();
   const s = addScenario(d, { name: 'Menor', inputs: { idade: '15' }, expectedOutputs: ['menor'] });
-  assert.equal(s.expectedEnd, '');
+  assert.ok(!('expectedEnd' in s));
   assert.equal(s.hideExpected, false);
   updateScenario(d, s.id, { name: 'Menor de idade' });
   assert.equal(d.scenarios[0].name, 'Menor de idade');
@@ -182,7 +182,7 @@ test('deserialize normaliza dados vindos de fora (plugin)', () => {
   assert.equal(d.nodes[1].name, '');
   assert.deepEqual(d.scenarios[0].inputs, { idade: '17' });
   assert.deepEqual(d.scenarios[0].expectedOutputs, []);
-  assert.equal(d.scenarios[0].expectedEnd, '');
+  assert.ok(!('expectedEnd' in d.scenarios[0]));
   assert.equal(d.scenarios[0].hideExpected, false);
   assert.equal(d.settings.stepLimit, 500);
 });
