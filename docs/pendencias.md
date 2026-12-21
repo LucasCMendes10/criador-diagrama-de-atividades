@@ -17,13 +17,15 @@ Melhorias que ficaram para depois da v1. A maioria saiu da revisão final da v1 
 
 ## Interface
 
-- [ ] **Bloqueio incompleto durante a execução**: "Abrir projeto", "Trazer abas" e os botões Editar/Excluir de cenários continuam funcionando enquanto a bolinha anda. Ao fim de uma execução de cenário, o painel é redesenhado e um formulário de cenário aberto perde o texto digitado (`src/ui/scenarios-panel.js`, `runOne`).
+- [ ] **Bloqueio incompleto durante a execução**: Os botões Editar/Excluir de cenários continuam funcionando enquanto a bolinha anda. Ao fim de uma execução de cenário, o painel é redesenhado e um formulário de cenário aberto perde o texto digitado (`src/ui/scenarios-panel.js`, `runOne`).
 - [ ] **Backspace apaga o elemento selecionado sem desfazer.** Acontece sempre que o foco não está num campo de texto, por exemplo logo depois de clicar num botão da paleta. Limitar ao Delete ou ao foco no quadro, ou implementar desfazer/refazer.
 
 ## Exportação e armazenamento
 
 - [ ] **Modelo do HTML exportado** é copiado da página aberta (`outerHTML` no carregamento). Algo que uma extensão do navegador injete na página acaba no arquivo exportado. O risco é baixo.
-- [ ] **Autosaves antigos nunca são apagados** do `localStorage` (chaves `diagrama-atividades:*`).
+- [ ] **Autosaves antigos nunca são apagados** do `localStorage` (chaves `diagrama-atividades:*`): cada "Novo projeto" ou projeto aberto cria uma chave nova, e edições feitas menos de 0,5 s antes de trocar de projeto não são salvas.
+- [ ] **PNG muito grande**: se o navegador não conseguir gerar a imagem, o aviso sai em inglês.
+- [ ] **Código morto do PDF** em `src/ui/canvas.js` (tema `paper` e `toSvgString`).
 - [ ] **Fidelidade do PNG/SVG** em outros navegadores ainda não foi testada.
 
 ## Build e testes
@@ -32,6 +34,11 @@ Melhorias que ficaram para depois da v1. A maioria saiu da revisão final da v1 
 - [ ] **Animação em laços longos** não foi testada no navegador, só no interpretador.
 
 ## Linhas e abas
+
+- [ ] **Renomear aba e clicar em outra**: o clique que encerra a renomeação às vezes não chega no botão clicado (a barra é redesenhada no meio do clique).
+- [ ] **Exportar parte das abas** deixa ativa a primeira aba exportada, e não a que estava aberta.
+- [ ] **Linha em L entrando por cima** de um destino que está ao lado e um pouco mais alto atravessa o destino (só visual).
+- [ ] **Limite de 10.000 passos** pode parar laços aninhados grandes e corretos (ex.: 100 × 100), mesmo com cada laço abaixo de 100 voltas.
 
 - [ ] **Desvio de obstáculos nas linhas**: hoje as linhas em ângulo reto podem passar por cima de outro elemento se ele estiver no caminho.
 - [ ] **Reordenar abas arrastando.**
