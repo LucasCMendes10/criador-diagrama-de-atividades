@@ -1,8 +1,8 @@
 import { runScenario } from '../engine/scenarios.js';
 import { receberVariables } from '../engine/analysis.js';
-import { validate, hasErrors } from '../engine/validator.js';
 import { addScenario, updateScenario, removeScenario } from '../model/diagram.js';
 import { inputProblem } from '../lang/values.js';
+import { blockedMessage } from './runner.js';
 
 const BADGES = {
   pass: { cls: 'pass', text: '✓ Passou' },
@@ -161,8 +161,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
   }
 
   function blockedMessage() {
-    if (!hasErrors(validate(store.get()))) return null;
-    return 'Corrija os erros marcados no diagrama antes de executar os cenários.';
+    return blockedMessage(store.get());
   }
 
   function setMessage(text) {

@@ -397,24 +397,44 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .run-status.info { background: #eef2f4; color: var(--ink); }
 
-.ask-box {
-  position: absolute;
-  display: flex;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  align-items: center;
+.ask-dialog {
+  border: 0;
+  border-radius: 14px;
+  padding: 26px 28px;
+  width: min(440px, calc(100vw - 32px));
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
 
-.ask-box label { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ask-dialog::backdrop { background: rgba(20, 29, 35, 0.55); }
 
-.ask-error { color: var(--error); font-size: 13px; }
+.ask-dialog label { display: block; font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+
+.ask-dialog label code { font-family: var(--code-font); background: #eef2f4; padding: 1px 6px; border-radius: 5px; }
+
+.ask-dialog input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 20px;
+  font-family: var(--code-font);
+  border: 2px solid var(--rule);
+  border-radius: 8px;
+}
+
+.ask-dialog input:focus { border-color: var(--select); outline: none; }
+
+.ask-dialog .row { margin-top: 16px; }
+
+.ask-dialog .btn { padding: 9px 18px; font-size: 16px; }
+
+.ask-error { color: var(--error); font-size: 14px; margin: 8px 0 0; }
 
 .ask-error:empty { display: none; }
 
-.ask-box input { width: 130px; padding: 5px 7px; border: 1px solid var(--rule); border-radius: 5px; font-family: var(--code-font); }
+.run-inputs { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; background: #fff; }
+
+.run-inputs > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+
+.run-inputs[open] > summary { margin-bottom: 8px; }
 
 .label-menu {
   position: absolute;

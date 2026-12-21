@@ -1,6 +1,6 @@
 import { createRun } from '../engine/interpreter.js';
 import { receberVariables } from '../engine/analysis.js';
-import { validate, hasErrors } from '../engine/validator.js';
+import { validate, hasErrors, RUN_ONLY_CODES } from '../engine/validator.js';
 import { formatValue, inputProblem } from '../lang/values.js';
 import { getNode } from '../model/diagram.js';
 import { svgEl } from './canvas.js';
@@ -15,6 +15,16 @@ function wait(ms) {
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+// Motivo de não poder executar (ou null): primeiro o que falta (entrada/saída), que só é
+// avisado aqui; depois os erros marcados no quadro.
+export function blockedMessage(d) {
+  const issues = validate(d);
+  if (!hasErrors(issues)) return null;
+  const missing = issues.filter((i) => RUN_ONLY_CODES.includes(i.code)).map((i) => `${i.message}.`);
+  if (missing.length) return missing.join(' ');
+  return 'Corrija os erros marcados no diagrama antes de executar.';
 }
 
 // Painel "Executar" e a animação da bolinha sobre o quadro.
@@ -33,9 +43,12 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
 
   el.innerHTML = `
     <h2>Executar o fluxo</h2>
-    <label class="check"><input type="checkbox" id="run-use-form"> Preencher os valores antes de executar</label>
-    <p class="hint" id="run-form-hint"></p>
-    <div id="run-form"></div>
+    <details class="run-inputs" open>
+      <summary>Valores de entrada</summary>
+      <label class="check"><input type="checkbox" id="run-use-form"> Preencher os valores antes de executar</label>
+      <p class="hint" id="run-form-hint"></p>
+      <div id="run-form"></div>
+    </details>
     <div class="row">
       <button type="button" class="btn btn-primary" id="run-start">Executar</button>
       <button type="button" class="btn" id="run-stop" disabled>Parar</button>
@@ -109,7 +122,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     canvas.clearHighlights();
     canvas.ballLayer.replaceChildren();
     canvas.overlayLayer.querySelectorAll('.bubble').forEach((b) => b.remove());
-    wrap.querySelectorAll('.ask-box').forEach((b) => b.remove());
+    document.querySelectorAll('.ask-dialog').forEach((b) => b.remove());
     ball = null;
   }
 
@@ -155,31 +168,43 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
 
   function askValue(node, variable) {
     return new Promise((resolve) => {
-      const p = canvas.toScreen(node.x, node.y + 40);
-      const rect = wrap.getBoundingClientRect();
-      const box = document.createElement('form');
-      box.className = 'ask-box';
-      box.style.left = `${Math.max(8, p.x - rect.left - 120)}px`;
-      box.style.top = `${p.y - rect.top + 8}px`;
-      box.innerHTML = `<label for="ask-input">Valor de ${escapeHtml(variable)}</label>
-        <input id="ask-input" type="text" autocomplete="off" spellcheck="false">
-        <button type="submit" class="btn btn-primary">OK</button>
-        <span class="ask-error" role="alert"></span>`;
-      wrap.append(box);
-      const input = box.querySelector('input');
-      input.focus();
-      box.addEventListener('submit', (ev) => {
+      // Janela no centro da tela; fechar (Esc) interrompe a execução.
+      const dialog = document.createElement('dialog');
+      dialog.className = 'ask-dialog';
+      dialog.innerHTML = `<form>
+          <label for="ask-input">Valor de <code>${escapeHtml(variable)}</code></label>
+          <input id="ask-input" type="text" autocomplete="off" spellcheck="false">
+          <p class="ask-error" role="alert"></p>
+          <div class="row">
+            <button type="submit" class="btn btn-primary">OK</button>
+            <button type="button" class="btn" data-stop>Parar execução</button>
+          </div>
+        </form>`;
+      document.body.append(dialog);
+      const input = dialog.querySelector('input');
+      let done = false;
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        dialog.close();
+        dialog.remove();
+        resolve(value);
+      };
+      dialog.querySelector('form').addEventListener('submit', (ev) => {
         ev.preventDefault();
         const problem = inputProblem(input.value);
         if (problem) {
-          box.querySelector('.ask-error').textContent = problem;
+          dialog.querySelector('.ask-error').textContent = problem;
           input.focus();
           return;
         }
-        box.remove();
-        resolve(input.value);
+        finish(input.value);
       });
-      session.askCancel = () => { box.remove(); resolve(null); };
+      dialog.querySelector('[data-stop]').addEventListener('click', () => finish(null));
+      dialog.addEventListener('cancel', (ev) => { ev.preventDefault(); finish(null); });
+      dialog.showModal();
+      input.focus();
+      session.askCancel = () => finish(null);
     });
   }
 
@@ -192,8 +217,9 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     if (session) return null;
     const d = store.get();
     selectTab?.('run');
-    if (hasErrors(validate(d))) {
-      setStatus('error', 'Corrija os erros marcados no diagrama antes de executar.');
+    const blocked = blockedMessage(d);
+    if (blocked) {
+      setStatus('error', blocked);
       return { type: 'blocked' };
     }
     const inputs = inputsOverride ?? currentInputs();
