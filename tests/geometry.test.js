@@ -1,8 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edgeEndpoints, nodeSize } from '../src/ui/geometry.js';
+import { nodeSize, nodePort, routeEdge, computeRoutes, pointAlong } from '../src/ui/geometry.js';
+import { build, start, end, calcular, exibir, decision } from './helpers.js';
 
-const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
+const action = (x, y) => ({ type: 'action', x, y });
+const xy = (points) => points.map((p) => [p.x, p.y]);
+
+function assertOrthogonal(points) {
+  for (const p of points) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), 'coordenada finita');
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    assert.ok(a.x === b.x || a.y === b.y, `trecho ${i} reto: ${JSON.stringify([a, b])}`);
+  }
+}
 
 test('nodeSize por tipo', () => {
   assert.deepEqual(nodeSize({ type: 'start' }), { w: 36, h: 36 });
@@ -11,31 +22,104 @@ test('nodeSize por tipo', () => {
   assert.deepEqual(nodeSize({ type: 'decision' }), { w: 140, h: 80 });
 });
 
-test('retângulos lado a lado: linha recortada nas bordas', () => {
-  const a = { type: 'action', x: 0, y: 0 };
-  const b = { type: 'action', x: 300, y: 0 };
-  const p = edgeEndpoints(a, b);
-  close(p.x1, 80); close(p.x2, 220); close(p.y1, 0); close(p.y2, 0);
+test('nodePort: meio dos lados, pontas do losango, pontos cardeais do círculo', () => {
+  assert.deepEqual(nodePort(action(0, 0), 'right'), { x: 80, y: 0 });
+  assert.deepEqual(nodePort(action(0, 0), 'bottom'), { x: 0, y: 28 });
+  assert.deepEqual(nodePort({ type: 'decision', x: 0, y: 0 }, 'left'), { x: -70, y: 0 });
+  assert.deepEqual(nodePort({ type: 'start', x: 0, y: 0 }, 'top'), { x: 0, y: -18 });
 });
 
-test('círculos na vertical', () => {
-  const p = edgeEndpoints({ type: 'start', x: 0, y: 0 }, { type: 'end', x: 0, y: 100 });
-  close(p.y1, 18); close(p.y2, 82); close(p.x1, 0); close(p.x2, 0);
+test('destino abaixo e alinhado: reta', () => {
+  const r = routeEdge(action(0, 0), action(0, 300));
+  assert.equal(r.exitSide, 'bottom');
+  assert.equal(r.entrySide, 'top');
+  assert.deepEqual(xy(r.points), [[0, 28], [0, 272]]);
 });
 
-test('losango: recorte na ponta', () => {
-  const p = edgeEndpoints({ type: 'decision', x: 0, y: 0 }, { type: 'action', x: 300, y: 0 });
-  close(p.x1, 70);
-  const down = edgeEndpoints({ type: 'decision', x: 0, y: 0 }, { type: 'action', x: 0, y: 300 });
-  close(down.y1, 40);
+test('destino abaixo e desalinhado: Z com dobra no meio', () => {
+  const r = routeEdge(action(0, 0), action(200, 300));
+  assert.deepEqual(xy(r.points), [[0, 28], [0, 150], [200, 150], [200, 272]]);
 });
 
-test('losango na diagonal fica na borda (|x|/70 + |y|/40 = 1)', () => {
-  const p = edgeEndpoints({ type: 'decision', x: 0, y: 0 }, { type: 'action', x: 300, y: 300 });
-  close(Math.abs(p.x1) / 70 + Math.abs(p.y1) / 40, 1);
+test('destino ao lado: sai e entra pelas laterais', () => {
+  const r = routeEdge(action(0, 0), action(300, 40));
+  assert.equal(r.exitSide, 'right');
+  assert.equal(r.entrySide, 'left');
+  assert.deepEqual(xy(r.points), [[80, 0], [150, 0], [150, 40], [220, 40]]);
 });
 
-test('nós sobrepostos não quebram', () => {
-  const p = edgeEndpoints({ type: 'action', x: 5, y: 5 }, { type: 'action', x: 5, y: 5 });
-  for (const v of Object.values(p)) assert.ok(Number.isFinite(v));
+test('linha de volta (destino acima): contorna pela esquerda', () => {
+  const r = routeEdge(action(0, 300), action(0, 0));
+  assert.equal(r.exitSide, 'left');
+  assert.equal(r.entrySide, 'left');
+  assert.deepEqual(xy(r.points), [[-80, 300], [-120, 300], [-120, 0], [-80, 0]]);
+});
+
+test('losango: as duas saídas não usam a mesma ponta', () => {
+  const d = build({
+    nodes: { d: decision('x > 1'), a: exibir('"a"'), b: exibir('"b"') },
+    edges: [['d', 'a', 'true'], ['d', 'b', 'false']],
+  });
+  Object.assign(d.nodes[1], { y: 200 });
+  Object.assign(d.nodes[2], { y: 300 });
+  const routes = computeRoutes(d);
+  const t = routes.get('e1');
+  const f = routes.get('e2');
+  assert.notEqual(t.exitSide, f.exitSide);
+  assert.equal(f.exitSide, 'right');
+  assert.deepEqual(xy(f.points), [[70, 0], [120, 0], [120, 300], [80, 300]]);
+  assertOrthogonal(f.points);
+});
+
+function contadorPosicionado(fimX) {
+  const d = build({
+    nodes: {
+      s: start(), init: calcular('c = 0'), d: decision('c <= 10'),
+      inc: calcular('c = c + 1'), show: exibir('c'), fim: end(),
+    },
+    edges: [['s', 'init'], ['init', 'd'], ['d', 'fim', 'false'], ['d', 'inc', 'true'], ['inc', 'show'], ['show', 'd']],
+  });
+  const pos = { s: [0, -100], init: [0, 0], d: [0, 100], inc: [0, 220], show: [0, 320], fim: [fimX, 100] };
+  for (const n of d.nodes) [n.x, n.y] = pos[n.id];
+  return d;
+}
+
+test('contador: a linha de volta entra pela ponta esquerda do losango', () => {
+  const back = computeRoutes(contadorPosicionado(300)).get('e6');
+  assert.equal(back.exitSide, 'left');
+  assert.equal(back.entrySide, 'left');
+  assert.deepEqual(back.points[back.points.length - 1], { x: -70, y: 100 });
+});
+
+test('contador: se a saída false usa a ponta esquerda, a volta usa a direita', () => {
+  const routes = computeRoutes(contadorPosicionado(-300));
+  assert.equal(routes.get('e3').exitSide, 'left');
+  const back = routes.get('e6');
+  assert.equal(back.exitSide, 'right');
+  assert.equal(back.entrySide, 'right');
+  assert.deepEqual(back.points[back.points.length - 1], { x: 70, y: 100 });
+});
+
+test('rótulo fica no primeiro trecho, perto da saída', () => {
+  const routes = computeRoutes(contadorPosicionado(300));
+  assert.deepEqual(routes.get('e3').labelAt, { x: 92, y: 100 });
+});
+
+test('qualquer posição: só trechos retos e números finitos', () => {
+  for (const type of ['action', 'decision', 'start', 'end']) {
+    for (let x = -300; x <= 300; x += 75) {
+      for (let y = -300; y <= 300; y += 75) {
+        const r = routeEdge({ type, x: 0, y: 0 }, { type: 'action', x, y });
+        assertOrthogonal(r.points);
+      }
+    }
+  }
+});
+
+test('pointAlong mede pelo comprimento', () => {
+  const pts = [{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }];
+  assert.deepEqual(pointAlong(pts, 0.75), { x: 50, y: 100 });
+  assert.deepEqual(pointAlong(pts, 0), { x: 0, y: 0 });
+  assert.deepEqual(pointAlong(pts, 1), { x: 100, y: 100 });
+  assert.deepEqual(pointAlong([{ x: 5, y: 5 }], 0.5), { x: 5, y: 5 });
 });
