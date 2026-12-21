@@ -1,4 +1,4 @@
-import { serialize, deserialize } from '../model/diagram.js';
+import { serializeProject, deserializeProject } from '../model/project.js';
 import { showToast } from './toast.js';
 
 const DATA_SCRIPT = /(<script id="diagram-data" type="application\/json">)[\s\S]*?(<\/script>)/;
@@ -44,7 +44,7 @@ export function readEmbeddedDiagram() {
   const text = embeddedText();
   if (!text) return null;
   try {
-    return deserialize(text);
+    return deserializeProject(text);
   } catch {
     return null;
   }
@@ -59,7 +59,7 @@ function readAutosaves() {
       try {
         const entry = JSON.parse(localStorage.getItem(key));
         if (entry && typeof entry.json === 'string') {
-          entries.push({ savedAt: entry.savedAt ?? 0, base: entry.base ?? null, diagram: deserialize(entry.json) });
+          entries.push({ savedAt: entry.savedAt ?? 0, base: entry.base ?? null, diagram: deserializeProject(entry.json) });
         }
       } catch {
         // entrada corrompida: ignora
@@ -85,7 +85,7 @@ export function installAutosave(store, base = null) {
   const save = () => {
     try {
       const d = store.get();
-      localStorage.setItem(AUTOSAVE_PREFIX + d.id, JSON.stringify({ savedAt: Date.now(), base, json: serialize(d) }));
+      localStorage.setItem(AUTOSAVE_PREFIX + d.id, JSON.stringify({ savedAt: Date.now(), base, json: serializeProject(d) }));
     } catch {
       // sem espaço ou sem permissão: o aluno ainda pode exportar.
     }
@@ -110,13 +110,13 @@ function download(filename, blob) {
 }
 
 export function exportHtml(store, template) {
-  const html = embedDiagramJson(template, serialize(store.get()));
+  const html = embedDiagramJson(template, serializeProject(store.get()));
   download('diagrama.html', new Blob([html], { type: 'text/html' }));
   showToast('HTML exportado: abra o arquivo para editar e executar');
 }
 
 export function exportJson(store) {
-  download('diagrama.json', new Blob([serialize(store.get())], { type: 'application/json' }));
+  download('diagrama.json', new Blob([serializeProject(store.get())], { type: 'application/json' }));
   showToast('JSON exportado');
 }
 
@@ -163,7 +163,7 @@ export function exportPdf(canvas) {
 export function importJsonFile(file, store) {
   file.text().then((text) => {
     try {
-      store.replace(deserialize(text));
+      store.replace(deserializeProject(text));
       showToast('Diagrama importado');
     } catch (err) {
       showToast(err.message);

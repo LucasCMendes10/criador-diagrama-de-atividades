@@ -10,6 +10,7 @@ const ORDER = [
   'lang/parser.js',
   'lang/evaluator.js',
   'model/diagram.js',
+  'model/project.js',
   'engine/analysis.js',
   'engine/validator.js',
   'engine/loops.js',

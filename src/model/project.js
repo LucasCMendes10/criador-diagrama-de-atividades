@@ -1,0 +1,157 @@
+import { createDiagram, addNode, randomId, nextId } from './diagram.js';
+
+// Projeto (formato JSON version 2): várias abas, cada uma um diagrama independente.
+// { version, id, settings: { showArrows, useForm }, activeTabId, tabs: [{ id, name, nodes, edges, scenarios }] }
+
+export const PROJECT_VERSION = 2;
+const PROJECT_SETTINGS = { showArrows: true, useForm: true };
+const NOT_A_PROJECT = 'Este arquivo não é um projeto desta ferramenta';
+
+const clone = (v) => structuredClone(v);
+
+function freeTabName(p) {
+  const used = new Set(p.tabs.map((t) => t.name));
+  let n = 1;
+  while (used.has(`Diagrama ${n}`)) n++;
+  return `Diagrama ${n}`;
+}
+
+function uniqueName(p, name) {
+  const used = new Set(p.tabs.map((t) => t.name));
+  if (!used.has(name)) return name;
+  let n = 2;
+  while (used.has(`${name} (${n})`)) n++;
+  return `${name} (${n})`;
+}
+
+export function createTab(p, name) {
+  const tab = { id: nextId(p.tabs, 't'), name: name ?? freeTabName(p), ...createDiagram() };
+  addNode(tab, 'start', { x: 360, y: 96 });
+  addNode(tab, 'end', { x: 360, y: 456 });
+  return tab;
+}
+
+export function createProject() {
+  const p = { version: PROJECT_VERSION, id: randomId(), settings: { ...PROJECT_SETTINGS }, activeTabId: null, tabs: [] };
+  const tab = createTab(p);
+  p.tabs.push(tab);
+  p.activeTabId = tab.id;
+  return p;
+}
+
+export function getActiveTab(p) {
+  return p.tabs.find((t) => t.id === p.activeTabId) ?? p.tabs[0];
+}
+
+export function setActiveTab(p, id) {
+  if (p.tabs.some((t) => t.id === id)) p.activeTabId = id;
+}
+
+export function addTab(p) {
+  const tab = createTab(p);
+  p.tabs.push(tab);
+  p.activeTabId = tab.id;
+  return tab;
+}
+
+export function renameTab(p, id, name) {
+  const tab = p.tabs.find((t) => t.id === id);
+  const trimmed = String(name ?? '').trim();
+  if (tab && trimmed) tab.name = trimmed;
+}
+
+export function duplicateTab(p, id) {
+  const index = p.tabs.findIndex((t) => t.id === id);
+  if (index === -1) return null;
+  const copy = { ...clone(p.tabs[index]), id: nextId(p.tabs, 't') };
+  copy.name = uniqueName(p, `${p.tabs[index].name} (cópia)`);
+  p.tabs.splice(index + 1, 0, copy);
+  p.activeTabId = copy.id;
+  return copy;
+}
+
+export function removeTab(p, id) {
+  const index = p.tabs.findIndex((t) => t.id === id);
+  if (index === -1 || p.tabs.length === 1) return false;
+  p.tabs.splice(index, 1);
+  if (p.activeTabId === id) p.activeTabId = (p.tabs[index] ?? p.tabs[index - 1]).id;
+  return true;
+}
+
+export function mergeTabs(p, other) {
+  for (const tab of other.tabs) {
+    const copy = { ...clone(tab), id: nextId(p.tabs, 't') };
+    copy.name = uniqueName(p, tab.name);
+    p.tabs.push(copy);
+  }
+  return other.tabs.length;
+}
+
+export function subsetProject(p, tabIds) {
+  const tabs = p.tabs.filter((t) => tabIds.includes(t.id)).map(clone);
+  return { version: PROJECT_VERSION, id: randomId(), settings: { ...p.settings }, activeTabId: tabs[0]?.id ?? null, tabs };
+}
+
+export function serializeProject(p) {
+  return JSON.stringify(p);
+}
+
+const asText = (v) => (v === undefined || v === null ? '' : String(v));
+
+// Dados vindos de fora (ex.: plugin) podem trazer números onde esperamos texto.
+function normalizeNode(node) {
+  const n = { ...node, x: Number(node.x) || 0, y: Number(node.y) || 0 };
+  for (const key of ['text', 'condition']) {
+    if (key in n) n[key] = asText(n[key]);
+  }
+  delete n.name;
+  return n;
+}
+
+function normalizeScenario(s, i) {
+  const inputs = {};
+  for (const [k, v] of Object.entries(s?.inputs ?? {})) inputs[k] = asText(v);
+  return {
+    id: asText(s?.id) || `s${i + 1}`,
+    name: asText(s?.name),
+    inputs,
+    expectedOutputs: Array.isArray(s?.expectedOutputs) ? s.expectedOutputs.map(asText) : [],
+    hideExpected: Boolean(s?.hideExpected),
+  };
+}
+
+function normalizeTab(tab, i) {
+  if (!tab || !Array.isArray(tab.nodes) || !Array.isArray(tab.edges)) throw new Error(NOT_A_PROJECT);
+  return {
+    id: asText(tab.id) || `t${i + 1}`,
+    name: asText(tab.name).trim() || `Diagrama ${i + 1}`,
+    nodes: tab.nodes.map(normalizeNode),
+    edges: tab.edges,
+    scenarios: Array.isArray(tab.scenarios) ? tab.scenarios.map(normalizeScenario) : [],
+  };
+}
+
+export function deserializeProject(json) {
+  let data;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    throw new Error(NOT_A_PROJECT);
+  }
+  if (!data || typeof data !== 'object' || data.version !== PROJECT_VERSION
+    || !Array.isArray(data.tabs) || data.tabs.length === 0) {
+    throw new Error(NOT_A_PROJECT);
+  }
+  const tabs = data.tabs.map(normalizeTab);
+  const settings = { ...PROJECT_SETTINGS };
+  for (const key of Object.keys(PROJECT_SETTINGS)) {
+    if (typeof data.settings?.[key] === 'boolean') settings[key] = data.settings[key];
+  }
+  return {
+    version: PROJECT_VERSION,
+    id: typeof data.id === 'string' && data.id ? data.id : randomId(),
+    settings,
+    activeTabId: tabs.some((t) => t.id === data.activeTabId) ? data.activeTabId : tabs[0].id,
+    tabs,
+  };
+}

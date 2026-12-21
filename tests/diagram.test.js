@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   createDiagram, addNode, updateNode, removeNode, removeEdge, getNode, outgoing, incoming,
   newEdgeLabel, connect, connectionMessage, addScenario, updateScenario, removeScenario,
-  serialize, deserialize,
 } from '../src/model/diagram.js';
 
 function setup() {
@@ -16,14 +15,8 @@ function setup() {
   return { d, start, action, decision, end, other };
 }
 
-test('createDiagram: versão 1, vazio, configurações padrão', () => {
-  const d = createDiagram();
-  assert.equal(d.version, 1);
-  assert.equal(typeof d.id, 'string');
-  assert.deepEqual(d.nodes, []);
-  assert.deepEqual(d.edges, []);
-  assert.deepEqual(d.scenarios, []);
-  assert.deepEqual(d.settings, { showArrows: false, useForm: true, stepLimit: 500 });
+test('createDiagram: conteúdo de aba vazio', () => {
+  assert.deepEqual(createDiagram(), { nodes: [], edges: [], scenarios: [] });
 });
 
 test('addNode gera ids únicos e guarda props', () => {
@@ -155,34 +148,4 @@ test('cenários: adicionar, atualizar, remover', () => {
   assert.equal(d.scenarios[0].name, 'Menor de idade');
   removeScenario(d, s.id);
   assert.deepEqual(d.scenarios, []);
-});
-
-test('serialize/deserialize ida e volta', () => {
-  const { d, start, action } = setup();
-  connect(d, start.id, action.id);
-  addScenario(d, { name: 'x', inputs: {}, expectedOutputs: ['a'] });
-  assert.deepEqual(deserialize(serialize(d)), d);
-});
-
-test('deserialize recusa versão ou conteúdo inválido', () => {
-  assert.throws(() => deserialize('{"version":2}'));
-  assert.throws(() => deserialize('lixo'));
-  assert.throws(() => deserialize('{"version":1}'));
-});
-
-test('deserialize normaliza dados vindos de fora (plugin)', () => {
-  const d = deserialize(JSON.stringify({
-    version: 1,
-    nodes: [{ id: 'n1', type: 'action', x: 0, y: 0, verb: 'exibir', text: 5 }, { id: 'n2', type: 'end', name: null }],
-    edges: [],
-    scenarios: [{ id: 's1', name: 'x', inputs: { idade: 17 } }],
-    settings: { stepLimit: 'abc' },
-  }));
-  assert.equal(d.nodes[0].text, '5');
-  assert.equal(d.nodes[1].name, '');
-  assert.deepEqual(d.scenarios[0].inputs, { idade: '17' });
-  assert.deepEqual(d.scenarios[0].expectedOutputs, []);
-  assert.ok(!('expectedEnd' in d.scenarios[0]));
-  assert.equal(d.scenarios[0].hideExpected, false);
-  assert.equal(d.settings.stepLimit, 500);
 });

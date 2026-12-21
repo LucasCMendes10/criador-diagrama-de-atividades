@@ -1,15 +1,13 @@
-// Modelo do diagrama (formato JSON estável, version 1) e regras de edição.
+// Conteúdo de uma aba (nós, linhas, cenários) e as regras de edição.
 
-export const DIAGRAM_VERSION = 1;
-const DEFAULT_SETTINGS = { showArrows: false, useForm: true, stepLimit: 500 };
 const CIRCLE_TYPES = ['start', 'end'];
 
-function randomId() {
+export function randomId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return `d${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }
 
-function nextId(items, prefix) {
+export function nextId(items, prefix) {
   let max = 0;
   for (const item of items) {
     const match = new RegExp(`^${prefix}(\\d+)$`).exec(item.id);
@@ -19,14 +17,7 @@ function nextId(items, prefix) {
 }
 
 export function createDiagram() {
-  return {
-    version: DIAGRAM_VERSION,
-    id: randomId(),
-    nodes: [],
-    edges: [],
-    scenarios: [],
-    settings: { ...DEFAULT_SETTINGS },
-  };
+  return { nodes: [], edges: [], scenarios: [] };
 }
 
 export function addNode(d, type, props = {}) {
@@ -144,57 +135,4 @@ export function updateScenario(d, id, patch) {
 
 export function removeScenario(d, id) {
   d.scenarios = d.scenarios.filter((s) => s.id !== id);
-}
-
-export function serialize(d) {
-  return JSON.stringify(d);
-}
-
-const asText = (v) => (v === undefined || v === null ? '' : String(v));
-
-// Dados vindos de fora (ex.: plugin) podem trazer números onde esperamos texto.
-function normalizeNode(node) {
-  const n = { ...node, x: Number(node.x) || 0, y: Number(node.y) || 0 };
-  for (const key of ['text', 'condition', 'name']) {
-    if (key in n) n[key] = asText(n[key]);
-  }
-  return n;
-}
-
-function normalizeScenario(s, i) {
-  const inputs = {};
-  for (const [k, v] of Object.entries(s?.inputs ?? {})) inputs[k] = asText(v);
-  return {
-    id: asText(s?.id) || `s${i + 1}`,
-    name: asText(s?.name),
-    inputs,
-    expectedOutputs: Array.isArray(s?.expectedOutputs) ? s.expectedOutputs.map(asText) : [],
-    hideExpected: Boolean(s?.hideExpected),
-  };
-}
-
-export function deserialize(json) {
-  let data;
-  try {
-    data = JSON.parse(json);
-  } catch {
-    throw new Error('O arquivo não é um diagrama válido (JSON com erro)');
-  }
-  if (!data || typeof data !== 'object') throw new Error('O arquivo não é um diagrama válido');
-  if (data.version !== DIAGRAM_VERSION) {
-    throw new Error(`Versão de diagrama não suportada: ${data.version}`);
-  }
-  if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
-    throw new Error('O arquivo não é um diagrama válido (faltam elementos ou linhas)');
-  }
-  const settings = { ...DEFAULT_SETTINGS, ...(data.settings ?? {}) };
-  if (!Number.isInteger(settings.stepLimit) || settings.stepLimit < 1) settings.stepLimit = DEFAULT_SETTINGS.stepLimit;
-  return {
-    version: DIAGRAM_VERSION,
-    id: typeof data.id === 'string' ? data.id : randomId(),
-    nodes: data.nodes.map(normalizeNode),
-    edges: data.edges,
-    scenarios: Array.isArray(data.scenarios) ? data.scenarios.map(normalizeScenario) : [],
-    settings,
-  };
 }
