@@ -7,6 +7,14 @@ import { nodeDefs, nodeUses } from './analysis.js';
 const issueError = (code, message, nodeId) => ({ severity: 'error', code, nodeId, message });
 const issueWarning = (code, message, nodeId) => ({ severity: 'warning', code, nodeId, message });
 
+// Falta de entrada/saída só é avisada ao executar (o aluno deve lembrar sozinho).
+export const RUN_ONLY_CODES = ['NO_START', 'NO_END'];
+
+// Problemas mostrados no quadro enquanto o aluno desenha.
+export function boardIssues(issues) {
+  return issues.filter((i) => !RUN_ONLY_CODES.includes(i.code));
+}
+
 export function hasErrors(issues) {
   return issues.some((i) => i.severity === 'error');
 }

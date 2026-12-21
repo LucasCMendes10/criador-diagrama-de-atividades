@@ -7,6 +7,7 @@ test('replace com projeto quebrado não troca o projeto atual', () => {
   const store = createStore(createProject());
   const before = store.project;
   const broken = createProject();
+  broken.tabs[0].nodes.push({ id: 'n1', type: 'start', x: 0, y: 0 });
   broken.tabs[0].edges.push(null);
   const reasons = [];
   store.subscribe((r) => reasons.push(r));

@@ -8,7 +8,7 @@ import {
 const names = (p) => p.tabs.map((t) => t.name);
 const NOT_PROJECT = 'Este arquivo não é um projeto desta ferramenta';
 
-test('createProject: versão 2, uma aba com entrada e saída, setas ligadas', () => {
+test('createProject: versão 2, uma aba vazia, setas ligadas', () => {
   const p = createProject();
   assert.equal(p.version, PROJECT_VERSION);
   assert.equal(PROJECT_VERSION, 2);
@@ -17,7 +17,7 @@ test('createProject: versão 2, uma aba com entrada e saída, setas ligadas', ()
   assert.deepEqual(names(p), ['Diagrama 1']);
   assert.equal(p.activeTabId, p.tabs[0].id);
   const tab = getActiveTab(p);
-  assert.deepEqual(tab.nodes.map((n) => [n.type, n.x, n.y]), [['start', 360, 96], ['end', 360, 456]]);
+  assert.deepEqual(tab.nodes, []);
   assert.deepEqual(tab.edges, []);
   assert.deepEqual(tab.scenarios, []);
 });
@@ -62,6 +62,7 @@ test('duplicateTab: cópia profunda com cenários, logo após, ativa', () => {
   const p = createProject();
   addTab(p);
   const original = p.tabs[0];
+  original.nodes.push({ id: 'n1', type: 'start', x: 360, y: 96 });
   original.scenarios.push({ id: 's1', name: 'a', inputs: { x: '1' }, expectedOutputs: ['1'], hideExpected: false });
   const copy = duplicateTab(p, original.id);
   assert.deepEqual(names(p), ['Diagrama 1', 'Diagrama 1 (cópia)', 'Diagrama 2']);
@@ -124,6 +125,7 @@ test('subsetProject: id novo, só as abas pedidas na ordem do projeto', () => {
   const p = createProject();
   const b = addTab(p);
   const c = addTab(p);
+  b.nodes.push({ id: 'n1', type: 'start', x: 360, y: 96 });
   const sub = subsetProject(p, [c.id, b.id]);
   assert.notEqual(sub.id, p.id);
   assert.deepEqual(sub.tabs.map((t) => t.id), [b.id, c.id]);
@@ -185,4 +187,9 @@ test('deserializeProject dá ids novos para abas repetidas', () => {
     tabs: [{ id: 'a', name: 'x', nodes: [], edges: [] }, { id: 'a', name: 'y', nodes: [], edges: [] }],
   }));
   assert.equal(new Set(p.tabs.map((t) => t.id)).size, 2);
+});
+
+test('aba nova começa vazia', () => {
+  const p = createProject();
+  assert.deepEqual(addTab(p).nodes, []);
 });

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, hasErrors } from '../src/engine/validator.js';
+import { validate, hasErrors, boardIssues, RUN_ONLY_CODES } from '../src/engine/validator.js';
+import { createDiagram } from '../src/model/diagram.js';
 import { nodeDefs, nodeUses, receberVariables } from '../src/engine/analysis.js';
 import {
   build, start, end, receber, calcular, exibir, decision, idadeDiagram, contadorDiagram,
@@ -185,4 +186,17 @@ test('só pode existir um círculo de saída', () => {
   assert.deepEqual(issues.map((i) => i.nodeId).sort(), ['f1', 'f2']);
   assert.equal(issues[0].severity, 'error');
   assert.match(issues[0].message, /Só pode existir um círculo de saída/);
+});
+
+test('falta de entrada e de saída só aparece ao executar', () => {
+  assert.deepEqual(RUN_ONLY_CODES, ['NO_START', 'NO_END']);
+  const issues = validate(createDiagram());
+  assert.deepEqual(issues.map((i) => i.code).sort(), ['NO_END', 'NO_START']);
+  assert.deepEqual(boardIssues(issues), []);
+  assert.equal(hasErrors(issues), true);
+});
+
+test('boardIssues mantém os outros erros', () => {
+  const d = build({ nodes: { s: start(), f1: end(), f2: end() }, edges: [['s', 'f1']] });
+  assert.ok(boardIssues(validate(d)).some((i) => i.code === 'MULTIPLE_END'));
 });

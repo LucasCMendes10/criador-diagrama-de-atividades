@@ -1,4 +1,4 @@
-import { createDiagram, addNode, randomId, nextId } from './diagram.js';
+import { createDiagram, randomId, nextId } from './diagram.js';
 
 // Projeto (formato JSON version 2): várias abas, cada uma um diagrama independente.
 // { version, id, settings: { showArrows, useForm }, activeTabId, tabs: [{ id, name, nodes, edges, scenarios }] }
@@ -25,10 +25,8 @@ function uniqueName(p, name) {
 }
 
 export function createTab(p, name) {
-  const tab = { id: nextId(p.tabs, 't'), name: name ?? freeTabName(p), ...createDiagram() };
-  addNode(tab, 'start', { x: 360, y: 96 });
-  addNode(tab, 'end', { x: 360, y: 456 });
-  return tab;
+  // Começa vazia: o aluno precisa lembrar de colocar a entrada e a saída.
+  return { id: nextId(p.tabs, 't'), name: name ?? freeTabName(p), ...createDiagram() };
 }
 
 export function createProject() {
