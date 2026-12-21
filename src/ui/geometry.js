@@ -43,41 +43,75 @@ function dedupe(points) {
   return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
 }
 
+const clamp = (v, a, b) => Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
+const SIDES = ['top', 'right', 'bottom', 'left'];
+
+// Lado cujo ponto de ligação fica mais perto do ponto dado.
+export function nearestSide(node, point) {
+  let best = SIDES[0];
+  let bestDist = Infinity;
+  for (const side of SIDES) {
+    const p = nodePort(node, side);
+    const dist = Math.hypot(p.x - point.x, p.y - point.y);
+    if (dist < bestDist) { best = side; bestDist = dist; }
+  }
+  return best;
+}
+
+// Rota em ângulo reto entre dois elementos. opts: exitSide, entrySide (lados escolhidos)
+// e mid (posição do trecho do meio, quando a forma tem um). middle = trecho arrastável:
+// { axis: 'x' (anda para os lados) | 'y' (anda para cima/baixo), a, b } ou null.
 export function routeEdge(from, to, opts = {}) {
   const sides = defaultSides(from, to);
   const exitSide = opts.exitSide ?? sides.exitSide;
   const entrySide = opts.entrySide ?? sides.entrySide;
+  const mid = Number.isFinite(opts.mid) ? opts.mid : null;
   const s = nodePort(from, exitSide);
   const e = nodePort(to, entrySide);
   const fs = nodeSize(from);
   const ts = nodeSize(to);
   let points;
+  let middle = null;
 
   if (exitSide === entrySide) {
     // Mesmo lado nos dois (ex.: linha de volta): contorna por fora dos dois elementos.
     if (isVertical(exitSide)) {
-      const y0 = exitSide === 'top'
+      const outer = exitSide === 'top'
         ? Math.min(from.y - fs.h / 2, to.y - ts.h / 2) - ROUTE_MARGIN
         : Math.max(from.y + fs.h / 2, to.y + ts.h / 2) + ROUTE_MARGIN;
+      const y0 = mid === null ? outer : (exitSide === 'top' ? Math.min(mid, outer) : Math.max(mid, outer));
       points = [s, { x: s.x, y: y0 }, { x: e.x, y: y0 }, e];
+      middle = { axis: 'y', a: points[1], b: points[2] };
     } else {
-      const x0 = exitSide === 'left'
+      const outer = exitSide === 'left'
         ? Math.min(from.x - fs.w / 2, to.x - ts.w / 2) - ROUTE_MARGIN
         : Math.max(from.x + fs.w / 2, to.x + ts.w / 2) + ROUTE_MARGIN;
+      const x0 = mid === null ? outer : (exitSide === 'left' ? Math.min(mid, outer) : Math.max(mid, outer));
       points = [s, { x: x0, y: s.y }, { x: x0, y: e.y }, e];
+      middle = { axis: 'x', a: points[1], b: points[2] };
     }
   } else if (isVertical(exitSide) && isVertical(entrySide)) {
-    const midY = (s.y + e.y) / 2;
-    points = s.x === e.x ? [s, e] : [s, { x: s.x, y: midY }, { x: e.x, y: midY }, e];
+    if (s.x === e.x) {
+      points = [s, e];
+    } else {
+      const midY = mid === null ? (s.y + e.y) / 2 : clamp(mid, s.y, e.y);
+      points = [s, { x: s.x, y: midY }, { x: e.x, y: midY }, e];
+      middle = { axis: 'y', a: points[1], b: points[2] };
+    }
   } else if (!isVertical(exitSide) && !isVertical(entrySide)) {
-    const midX = (s.x + e.x) / 2;
-    points = s.y === e.y ? [s, e] : [s, { x: midX, y: s.y }, { x: midX, y: e.y }, e];
+    if (s.y === e.y) {
+      points = [s, e];
+    } else {
+      const midX = mid === null ? (s.x + e.x) / 2 : clamp(mid, s.x, e.x);
+      points = [s, { x: midX, y: s.y }, { x: midX, y: e.y }, e];
+      middle = { axis: 'x', a: points[1], b: points[2] };
+    }
   } else if (!isVertical(exitSide)) {
     points = [s, { x: e.x, y: s.y }, e];
   } else {
     points = [s, { x: s.x, y: e.y }, e];
   }
-  return { points: dedupe(points), exitSide, entrySide };
+  return { points: dedupe(points), exitSide, entrySide, middle };
 }
 
 function labelPoint(points) {
@@ -88,52 +122,82 @@ function labelPoint(points) {
   return { x: a.x + ((b.x - a.x) / len) * d, y: a.y + ((b.y - a.y) / len) * d };
 }
 
-// Rotas de todas as linhas de um diagrama. Linhas normais primeiro, depois as de volta,
-// para a de volta escolher um lado livre do destino.
+// Lados livres de um elemento, do mais perto ao mais longe do ponto de referência.
+function sidesByDistance(node, toward) {
+  return [...SIDES].sort((a, b) => {
+    const pa = nodePort(node, a);
+    const pb = nodePort(node, b);
+    return Math.hypot(pa.x - toward.x, pa.y - toward.y) - Math.hypot(pb.x - toward.x, pb.y - toward.y);
+  });
+}
+
+// Rotas de todas as linhas de um diagrama. Linhas com lados escolhidos primeiro, depois
+// as automáticas normais e por fim as de volta (que escolhem um lado livre do destino).
+// Automáticas: não entram por um lado de onde sai outra linha do elemento (e vice-versa);
+// as duas saídas de um losango usam pontas diferentes; várias chegadas no mesmo lado são permitidas.
 export function computeRoutes(d) {
   const byId = new Map(d.nodes.map((n) => [n.id, n]));
-  const used = new Set();
+  const exits = new Map(); // nodeId → Set de lados usados como saída
+  const entries = new Map(); // nodeId → Set de lados usados como chegada
+  const setOf = (map, id) => (map.has(id) ? map.get(id) : map.set(id, new Set()).get(id));
   const routes = new Map();
-  const exitsUsed = new Map();
-  const mark = (nodeId, side) => used.add(`${nodeId}:${side}`);
-  const isUsed = (nodeId, side) => used.has(`${nodeId}:${side}`);
-  const backEdges = [];
 
-  for (const edge of d.edges) {
+  const place = (edge, from, to, opts) => {
+    const route = routeEdge(from, to, { ...opts, mid: edge.mid });
+    setOf(exits, from.id).add(route.exitSide);
+    setOf(entries, to.id).add(route.entrySide);
+    routes.set(edge.id, { ...route, labelAt: labelPoint(route.points) });
+  };
+
+  const valid = d.edges.filter((e) => byId.has(e.from) && byId.has(e.to));
+  const manual = valid.filter((e) => e.fromSide || e.toSide);
+  const auto = valid.filter((e) => !e.fromSide && !e.toSide);
+
+  for (const edge of manual) {
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
-    if (!from || !to) continue;
+    const sides = defaultSides(from, to);
+    place(edge, from, to, { exitSide: edge.fromSide ?? sides.exitSide, entrySide: edge.toSide ?? sides.entrySide });
+  }
+
+  const backEdges = [];
+  for (const edge of auto) {
+    const from = byId.get(edge.from);
+    const to = byId.get(edge.to);
     const sides = defaultSides(from, to);
     if (sides.exitSide === 'left' && sides.entrySide === 'left') { backEdges.push(edge); continue; }
-    let opts = {};
-    const taken = exitsUsed.get(from.id) ?? [];
-    if (from.type === 'decision' && taken.includes(sides.exitSide)) {
+    let { exitSide, entrySide } = sides;
+    const fromExits = setOf(exits, from.id);
+    const fromEntries = setOf(entries, from.id);
+    const toExits = setOf(exits, to.id);
+
+    if (from.type === 'decision' && fromExits.has(exitSide)) {
       // A outra saída já usa essa ponta: esta sai por uma ponta livre.
       const beside = Math.abs(to.x - from.x) > (nodeSize(from).w + nodeSize(to).w) / 2;
-      if (isVertical(sides.exitSide)) {
-        const side = to.x >= from.x ? 'right' : 'left';
-        opts = { exitSide: side, entrySide: beside ? 'top' : side };
+      if (isVertical(exitSide)) {
+        exitSide = to.x >= from.x ? 'right' : 'left';
+        entrySide = beside ? 'top' : exitSide;
       } else {
-        const exit = to.y >= from.y ? 'bottom' : 'top';
-        const near = to.x >= from.x ? 'left' : 'right';
-        opts = { exitSide: exit, entrySide: beside ? near : (exit === 'bottom' ? 'top' : 'bottom') };
+        exitSide = to.y >= from.y ? 'bottom' : 'top';
+        entrySide = beside ? (to.x >= from.x ? 'left' : 'right') : (exitSide === 'bottom' ? 'top' : 'bottom');
       }
     }
-    const route = routeEdge(from, to, opts);
-    exitsUsed.set(from.id, [...taken, route.exitSide]);
-    mark(from.id, route.exitSide);
-    mark(to.id, route.entrySide);
-    routes.set(edge.id, { ...route, labelAt: labelPoint(route.points) });
+    // Não sair por onde algo chega, nem chegar por onde algo sai.
+    if (fromEntries.has(exitSide)) {
+      exitSide = sidesByDistance(from, to).find((sd) => !fromEntries.has(sd) && !(from.type === 'decision' && fromExits.has(sd))) ?? exitSide;
+    }
+    if (toExits.has(entrySide)) {
+      entrySide = sidesByDistance(to, from).find((sd) => !toExits.has(sd)) ?? entrySide;
+    }
+    place(edge, from, to, { exitSide, entrySide });
   }
 
   for (const edge of backEdges) {
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
-    const side = isUsed(to.id, 'left') || isUsed(from.id, 'left') ? 'right' : 'left';
-    const route = routeEdge(from, to, { exitSide: side, entrySide: side });
-    mark(from.id, side);
-    mark(to.id, side);
-    routes.set(edge.id, { ...route, labelAt: labelPoint(route.points) });
+    const busy = (id, side) => setOf(exits, id).has(side) || setOf(entries, id).has(side);
+    const side = busy(to.id, 'left') || busy(from.id, 'left') ? 'right' : 'left';
+    place(edge, from, to, { exitSide: side, entrySide: side });
   }
   return routes;
 }

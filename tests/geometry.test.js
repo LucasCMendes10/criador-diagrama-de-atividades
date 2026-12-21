@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeSize, nodePort, routeEdge, computeRoutes, pointAlong } from '../src/ui/geometry.js';
+import { nodeSize, nodePort, routeEdge, computeRoutes, pointAlong, nearestSide } from '../src/ui/geometry.js';
 import { build, start, end, calcular, exibir, decision } from './helpers.js';
 
 const action = (x, y) => ({ type: 'action', x, y });
@@ -140,5 +140,93 @@ test('losango: duas saídas para o mesmo lado não se sobrepõem', () => {
     assert.notDeepEqual(t.labelAt, f.labelAt);
     assertOrthogonal(f.points);
     assert.deepEqual(f.points[f.points.length - 1], { x: 300 * sign - 80 * sign, y: 120 });
+  }
+});
+
+test('lados escolhidos na linha são respeitados', () => {
+  const d = build({ nodes: { a: exibir('"a"'), b: exibir('"b"') }, edges: [['a', 'b']] });
+  Object.assign(d.nodes[1], { x: 0, y: 300 });
+  Object.assign(d.edges[0], { fromSide: 'right', toSide: 'right' });
+  const r = computeRoutes(d).get('e1');
+  assert.equal(r.exitSide, 'right');
+  assert.equal(r.entrySide, 'right');
+  assertOrthogonal(r.points);
+});
+
+test('trecho do meio de um Z vertical segue o mid, limitado entre as pontas', () => {
+  const r = routeEdge(action(0, 0), action(200, 300), { mid: 100 });
+  assert.deepEqual(xy(r.points), [[0, 28], [0, 100], [200, 100], [200, 272]]);
+  assert.equal(r.middle.axis, 'y');
+  assert.deepEqual(r.middle.a, { x: 0, y: 100 });
+  assert.deepEqual(r.middle.b, { x: 200, y: 100 });
+  const far = routeEdge(action(0, 0), action(200, 300), { mid: 999 });
+  assert.equal(far.points[1].y, 272);
+});
+
+test('trecho do meio de um Z lateral anda no eixo x', () => {
+  const r = routeEdge(action(0, 0), action(300, 40), { mid: 120 });
+  assert.deepEqual(xy(r.points), [[80, 0], [120, 0], [120, 40], [220, 40]]);
+  assert.equal(r.middle.axis, 'x');
+});
+
+test('contorno de volta: mid só pode ir mais para fora', () => {
+  const r = routeEdge(action(0, 300), action(0, 0), { mid: -300 });
+  assert.equal(r.points[1].x, -300);
+  assert.equal(r.middle.axis, 'x');
+  const inside = routeEdge(action(0, 300), action(0, 0), { mid: 0 });
+  assert.equal(inside.points[1].x, -120);
+});
+
+test('reta e L ignoram o mid e não têm trecho do meio', () => {
+  const straight = routeEdge(action(0, 0), action(0, 300), { mid: 50 });
+  assert.deepEqual(xy(straight.points), [[0, 28], [0, 272]]);
+  assert.equal(straight.middle, null);
+  const l = routeEdge(action(0, 0), action(300, 300), { exitSide: 'right', entrySide: 'top', mid: 10 });
+  assert.equal(l.points.length, 3);
+  assert.equal(l.middle, null);
+});
+
+test('linha não entra por onde sai outra linha do mesmo elemento', () => {
+  const d = build({
+    nodes: { b: exibir('"b"'), a: exibir('"a"'), dd: decision('x > 1') },
+    edges: [['b', 'a'], ['a', 'dd']],
+  });
+  const pos = { b: [100, 160], a: [360, 180], dd: [120, 300] };
+  for (const n of d.nodes) [n.x, n.y] = pos[n.id];
+  const routes = computeRoutes(d);
+  const intoA = routes.get('e1');
+  const outOfA = routes.get('e2');
+  assert.notEqual(intoA.entrySide, outOfA.exitSide);
+  assertOrthogonal(outOfA.points);
+});
+
+test('várias linhas podem chegar pelo mesmo lado', () => {
+  const d = build({
+    nodes: { a: exibir('"a"'), b: exibir('"b"'), t: exibir('"t"') },
+    edges: [['a', 't'], ['b', 't']],
+  });
+  const pos = { a: [0, 0], b: [0, 100], t: [400, 50] };
+  for (const n of d.nodes) [n.x, n.y] = pos[n.id];
+  const routes = computeRoutes(d);
+  assert.equal(routes.get('e1').entrySide, 'left');
+  assert.equal(routes.get('e2').entrySide, 'left');
+});
+
+test('nearestSide escolhe o lado mais perto do ponto', () => {
+  assert.equal(nearestSide(action(0, 0), { x: 90, y: 5 }), 'right');
+  assert.equal(nearestSide(action(0, 0), { x: 0, y: -40 }), 'top');
+  assert.equal(nearestSide({ type: 'decision', x: 0, y: 0 }, { x: -60, y: 10 }), 'left');
+});
+
+test('lados forçados e mid quaisquer: sempre trechos retos', () => {
+  const sides = ['top', 'right', 'bottom', 'left'];
+  for (const exitSide of sides) {
+    for (const entrySide of sides) {
+      for (const [x, y] of [[0, 0], [300, 0], [0, 300], [-200, -150], [120, 40]]) {
+        for (const mid of [undefined, -500, 0, 77, 500]) {
+          assertOrthogonal(routeEdge(action(0, 0), action(x, y), { exitSide, entrySide, mid }).points);
+        }
+      }
+    }
   }
 });
