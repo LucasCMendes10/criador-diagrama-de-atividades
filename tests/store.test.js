@@ -151,3 +151,23 @@ test('arraste é um passo só, mesmo com pausa longa no meio', () => {
   store.undo();
   assert.equal(store.get().nodes[0].x, 0);
 });
+
+test('salvar depois de mudanças: desfazer não esquece o arquivo do mesmo projeto', () => {
+  const { store } = clockStore();
+  store.update((d) => addNode(d, 'action'));
+  store.setFileHandle('aula.html');
+  store.undo();
+  assert.equal(store.fileHandle, 'aula.html');
+  store.redo();
+  assert.equal(store.fileHandle, 'aula.html');
+});
+
+test('mudança que não muda nada não vira passo de desfazer', () => {
+  const { store } = clockStore();
+  store.update((d) => addNode(d, 'action'));
+  store.update(() => {});
+  store.updateProject(() => {});
+  store.undo();
+  assert.equal(nodeCount(store), 0);
+  assert.equal(store.canUndo, false);
+});

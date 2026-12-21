@@ -19,15 +19,23 @@ export function createStore(project, { now = () => Date.now() } = {}) {
 
   // Guarda o estado atual antes de uma mudança (ou junta com o passo anterior do mesmo grupo).
   // gesture: arraste em andamento, junta sem limite de tempo até endGroup().
+  // Devolve uma função que desfaz o registro se a mudança acabar não mudando nada.
   function record(group, gesture = false) {
     const t = now();
     const joins = group && lastGroup && lastGroup.name === group
       && (gesture || t - lastGroup.at < GROUP_WINDOW_MS);
     lastGroup = group ? { name: group, at: t } : null;
-    if (joins) return;
+    if (joins) return () => {};
+    const before = JSON.stringify(store.project);
+    const savedRedo = redoStack.splice(0);
     undoStack.push(snapshot());
     if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
-    redoStack.length = 0;
+    return () => {
+      if (JSON.stringify(store.project) !== before) return;
+      undoStack.pop();
+      redoStack.push(...savedRedo);
+      lastGroup = null;
+    };
   }
 
   function restore(step) {
@@ -45,6 +53,7 @@ export function createStore(project, { now = () => Date.now() } = {}) {
     issues: [],
     mode: 'edit',
     fileHandle: null,
+    gestureActive: false, // arraste em andamento: desfazer espera soltar o mouse
 
     get() {
       return getActiveTab(store.project);
@@ -63,16 +72,18 @@ export function createStore(project, { now = () => Date.now() } = {}) {
     },
 
     update(fn, { group, gesture } = {}) {
-      record(group, gesture);
+      const settle = record(group, gesture);
       fn(store.get());
+      settle();
       revalidate();
       emit('diagram');
     },
 
     updateProject(fn, { group, gesture } = {}) {
-      record(group, gesture);
+      const settle = record(group, gesture);
       const before = store.project.activeTabId;
       fn(store.project);
+      settle();
       const changedTab = store.project.activeTabId !== before;
       if (changedTab) store.selection = { nodeId: null, edgeId: null };
       revalidate();
@@ -84,21 +95,26 @@ export function createStore(project, { now = () => Date.now() } = {}) {
     },
 
     undo() {
-      if (store.mode === 'run' || undoStack.length === 0) return false;
+      if (store.mode === 'run' || store.gestureActive || undoStack.length === 0) return false;
       redoStack.push(snapshot());
       restore(undoStack.pop());
       return true;
     },
 
     redo() {
-      if (store.mode === 'run' || redoStack.length === 0) return false;
+      if (store.mode === 'run' || store.gestureActive || redoStack.length === 0) return false;
       undoStack.push(snapshot());
       restore(redoStack.pop());
       return true;
     },
 
+    // O arquivo vale para todos os passos do mesmo projeto (desfazer não o esquece);
+    // passos de outro projeto (antes de um Abrir/Novo) mantêm o arquivo deles.
     setFileHandle(handle) {
       store.fileHandle = handle ?? null;
+      for (const step of [...undoStack, ...redoStack]) {
+        if (step.project.id === store.project.id) step.fileHandle = store.fileHandle;
+      }
     },
 
     setActiveTab(id) {
