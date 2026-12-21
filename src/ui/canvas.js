@@ -304,6 +304,10 @@ export function createCanvas(svg, store) {
   }
 
   store.subscribe((reason) => {
+    if (reason === 'replace') views.clear();
+    if (reason === 'project') {
+      for (const id of views.keys()) if (!store.project.tabs.some((t) => t.id === id)) views.delete(id);
+    }
     if (reason === 'tab' || reason === 'replace') {
       highlights.clear();
       view = viewFor(store.project.activeTabId);

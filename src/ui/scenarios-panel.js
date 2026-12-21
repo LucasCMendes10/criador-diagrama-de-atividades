@@ -203,6 +203,10 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
 
   store.subscribe((reason) => {
     if (reason === 'replace') perTab.clear();
+    if (reason === 'project' || reason === 'tab') {
+      // Aba excluída: esquece os resultados (o id pode ser reaproveitado por uma aba nova).
+      for (const id of perTab.keys()) if (!store.project.tabs.some((t) => t.id === id)) perTab.delete(id);
+    }
     if (reason === 'replace' || reason === 'tab') {
       editing = null;
       state = stateFor(store.project.activeTabId);

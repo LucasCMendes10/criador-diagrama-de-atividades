@@ -283,6 +283,16 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
   stopBtn.addEventListener('click', stop);
 
   store.subscribe((reason) => {
+    if (reason === 'replace') formsByTab.clear();
+    if (reason === 'project') {
+      for (const id of formsByTab.keys()) if (!store.project.tabs.some((t) => t.id === id)) formsByTab.delete(id);
+    }
+    if ((reason === 'tab' || reason === 'replace') && !session) {
+      // O painel mostra só a execução da aba atual.
+      setStatus('', '');
+      outputLog.replaceChildren();
+      renderVars(new Map());
+    }
     if (['diagram', 'project', 'tab', 'replace'].includes(reason)) {
       if (!session) clearBoard();
       renderForm();
