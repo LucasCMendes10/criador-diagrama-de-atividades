@@ -3,7 +3,7 @@ import { createRun } from './interpreter.js';
 // Roda um cenário sem animação e compara com o esperado.
 // Resultado: { status: 'pass'|'fail'|'loop'|'error', outputs, error?, mismatches }
 export function runScenario(d, scenario) {
-  const run = createRun(d, { inputs: scenario.inputs ?? {}, stepLimit: d.settings?.stepLimit });
+  const run = createRun(d, { inputs: scenario.inputs ?? {} });
   let final = null;
   while (!final) {
     const ev = run.step();
@@ -22,7 +22,7 @@ export function runScenario(d, scenario) {
   const base = { outputs: [...run.outputs], mismatches: [] };
   if (final.type === 'error') {
     const { type, ...error } = final;
-    return { ...base, status: final.code === 'STEP_LIMIT' ? 'loop' : 'error', error };
+    return { ...base, status: final.code === 'STEP_LIMIT' || final.code === 'LOOP_LIMIT' ? 'loop' : 'error', error };
   }
 
   const got = run.outputs.map((o) => o.trim());

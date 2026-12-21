@@ -3,16 +3,23 @@ import { parseAction, parseCondition } from '../lang/parser.js';
 import { evaluate, evaluateCondition } from '../lang/evaluator.js';
 import { inferInput, formatValue, inputProblem } from '../lang/values.js';
 import { getNode, outgoing } from '../model/diagram.js';
+import { analyzeLoops } from './loops.js';
 
-export const DEFAULT_STEP_LIMIT = 500;
+export const DEFAULT_LOOP_LIMIT = 100;
+export const DEFAULT_STEP_LIMIT = 10000;
+
+const positiveInt = (v, fallback) => (Number.isInteger(v) && v > 0 ? v : fallback);
 
 // Execução passo a passo: cada step() leva a bolinha a um elemento e o executa.
 // Eventos: visit | ask | end | error (ver plano, Task 6).
 class Run {
-  constructor(d, { inputs = {}, stepLimit } = {}) {
+  constructor(d, { inputs = {}, loopLimit, stepLimit } = {}) {
     this.diagram = d;
     this.inputs = inputs;
-    this.stepLimit = [stepLimit, d.settings?.stepLimit].find((v) => Number.isInteger(v) && v > 0) ?? DEFAULT_STEP_LIMIT;
+    this.loopLimit = positiveInt(loopLimit, DEFAULT_LOOP_LIMIT);
+    this.stepLimit = positiveInt(stepLimit, DEFAULT_STEP_LIMIT);
+    this.loops = analyzeLoops(d);
+    this.laps = new Map(); // início do laço → voltas desde que a bolinha entrou nele
     this.status = 'ready';
     this.env = new Map();
     this.outputs = [];
@@ -40,6 +47,17 @@ class Run {
     }
     const target = getNode(this.diagram, edge.to);
     if (!target) return this.fail('NO_PATH', 'Caminho sem fim: a linha não leva a nenhum elemento', node.id);
+    // Entrar no início de um laço vindo de fora zera a contagem; cada linha de volta é uma volta.
+    const body = this.loops.loopBody.get(target.id);
+    if (body && !body.has(node.id)) this.laps.set(target.id, 0);
+    const header = this.loops.backEdges.get(edge.id);
+    if (header) {
+      const laps = (this.laps.get(header) ?? 0) + 1;
+      this.laps.set(header, laps);
+      if (laps > this.loopLimit) {
+        return this.fail('LOOP_LIMIT', `Possível loop infinito: este laço passou de ${this.loopLimit} voltas`, header);
+      }
+    }
     return this.enter(target, edge.id);
   }
 

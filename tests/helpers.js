@@ -63,3 +63,30 @@ export function contadorDiagram({ increment = true, loopBackToInit = false } = {
   edges.push(['show', loopBackToInit ? 'init' : 'd']);
   return build({ nodes, edges });
 }
+
+// Enquanto c < limite: c = c + 1. Dá exatamente `limit` voltas.
+export function whileDiagram(limit) {
+  return build({
+    nodes: {
+      s: start(), init: calcular('c = 0'), d: decision(`c < ${limit}`),
+      inc: calcular('c = c + 1'), fim: end(),
+    },
+    edges: [['s', 'init'], ['init', 'd'], ['d', 'inc', 'true'], ['inc', 'd'], ['d', 'fim', 'false']],
+  });
+}
+
+// Tabuada: laço de i (1..outer) com laço de j (1..inner) dentro, exibindo i * j.
+export function tabuadaDiagram(outer, inner) {
+  return build({
+    nodes: {
+      s: start(), initI: calcular('i = 1'), di: decision(`i <= ${outer}`),
+      initJ: calcular('j = 1'), dj: decision(`j <= ${inner}`),
+      show: exibir('i * j'), incJ: calcular('j = j + 1'), incI: calcular('i = i + 1'), fim: end(),
+    },
+    edges: [
+      ['s', 'initI'], ['initI', 'di'], ['di', 'initJ', 'true'], ['di', 'fim', 'false'],
+      ['initJ', 'dj'], ['dj', 'show', 'true'], ['dj', 'incI', 'false'],
+      ['show', 'incJ'], ['incJ', 'dj'], ['incI', 'di'],
+    ],
+  });
+}

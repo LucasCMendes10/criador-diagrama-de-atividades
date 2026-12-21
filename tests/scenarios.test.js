@@ -43,10 +43,9 @@ test('expectedEnd legado é ignorado (saída única)', () => {
 
 test('loop infinito tem status próprio', () => {
   const d = contadorDiagram({ increment: false });
-  d.settings.stepLimit = 30;
   const r = runScenario(d, scenario({ expectedOutputs: ['0'] }));
   assert.equal(r.status, 'loop');
-  assert.equal(r.error.code, 'STEP_LIMIT');
+  assert.equal(r.error.code, 'LOOP_LIMIT');
 });
 
 test('falta de entrada vira erro MISSING_INPUT', () => {

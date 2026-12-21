@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun } from '../src/engine/interpreter.js';
 import {
-  build, start, end, receber, calcular, exibir, idadeDiagram, contadorDiagram,
+  build, start, end, receber, calcular, exibir, idadeDiagram, contadorDiagram, whileDiagram, tabuadaDiagram,
 } from './helpers.js';
 
 // Roda até end/error respondendo os "ask" com a fila answers. Retorna os eventos.
@@ -82,24 +82,39 @@ test('contador de 0 a 10: incrementa e exibir', () => {
   assert.deepEqual(run.outputs, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
 });
 
-test('laço sem incremento estoura o limite de passos', () => {
-  const run = createRun(contadorDiagram({ increment: false }), { stepLimit: 20 });
-  const ev = last(drain(run));
+test('laço sem incremento para na volta 101', () => {
+  const ev = last(drain(createRun(contadorDiagram({ increment: false }))));
   assert.equal(ev.type, 'error');
-  assert.equal(ev.code, 'STEP_LIMIT');
-  assert.match(ev.message, /loop infinito/);
-  assert.ok(run.steps <= 20);
+  assert.equal(ev.code, 'LOOP_LIMIT');
+  assert.equal(ev.nodeId, 'd');
+  assert.equal(ev.message, 'Possível loop infinito: este laço passou de 100 voltas');
 });
 
-test('limite padrão é 500 passos', () => {
-  const run = createRun(contadorDiagram({ increment: false }));
-  drain(run);
-  assert.equal(run.steps, 500);
+test('laço de exatamente 100 voltas termina', () => {
+  const ev = last(drain(createRun(whileDiagram(100))));
+  assert.equal(ev.type, 'end');
+});
+
+test('laço de 101 voltas é loop infinito', () => {
+  const ev = last(drain(createRun(whileDiagram(101))));
+  assert.equal(ev.code, 'LOOP_LIMIT');
+});
+
+test('laço dentro de laço: a contagem de dentro zera a cada volta de fora', () => {
+  const run = createRun(tabuadaDiagram(11, 10));
+  assert.equal(last(drain(run)).type, 'end');
+  assert.equal(run.outputs.length, 110);
+});
+
+test('trava de segurança de passos', () => {
+  const ev = last(drain(createRun(whileDiagram(50), { stepLimit: 40 })));
+  assert.equal(ev.code, 'STEP_LIMIT');
+  assert.equal(ev.message, 'Possível loop infinito: a bolinha passou por 40 elementos sem chegar ao fim');
 });
 
 test('voltar para c = 0 recria a variável e vira loop infinito', () => {
-  const run = createRun(contadorDiagram({ loopBackToInit: true }), { stepLimit: 50 });
-  assert.equal(last(drain(run)).code, 'STEP_LIMIT');
+  const run = createRun(contadorDiagram({ loopBackToInit: true }));
+  assert.equal(last(drain(run)).code, 'LOOP_LIMIT');
 });
 
 test('erro de tipos aponta o nó', () => {
@@ -165,8 +180,8 @@ test('receber em laço com inputs reaproveita o valor', () => {
   const run = createRun(lerAteZero(), { inputs: { n: '0' } });
   drain(run);
   assert.deepEqual(run.outputs, ['0']);
-  const looping = createRun(lerAteZero(), { inputs: { n: '3' }, stepLimit: 30 });
-  assert.equal(last(drain(looping)).code, 'STEP_LIMIT');
+  const looping = createRun(lerAteZero(), { inputs: { n: '3' } });
+  assert.equal(last(drain(looping)).code, 'LOOP_LIMIT');
 });
 
 test('receber em laço sem inputs pergunta a cada passada', () => {
@@ -201,10 +216,3 @@ test('entrada numérica (não texto) vinda do JSON é aceita', () => {
   assert.deepEqual(run.outputs, ['menor']);
 });
 
-test('limite de passos inválido nas configurações usa o padrão', () => {
-  const d = contadorDiagram({ increment: false });
-  d.settings.stepLimit = 'abc';
-  const run = createRun(d);
-  assert.equal(last(drain(run)).code, 'STEP_LIMIT');
-  assert.equal(run.steps, 500);
-});
