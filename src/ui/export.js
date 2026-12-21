@@ -1,17 +1,32 @@
-import { serializeProject, deserializeProject } from '../model/project.js';
+import { serializeProject, deserializeProject, subsetProject, mergeTabs } from '../model/project.js';
 import { showToast } from './toast.js';
 
-const DATA_SCRIPT = /(<script id="diagram-data" type="application\/json">)[\s\S]*?(<\/script>)/;
+const DATA_SCRIPT = /(<script id="diagram-data" type="application\/json">)([\s\S]*?)(<\/script>)/;
 const AUTOSAVE_PREFIX = 'diagrama-atividades:';
+const NOT_A_PROJECT_FILE = 'Este arquivo não é um projeto desta ferramenta';
 
-// Coloca o JSON do diagrama no bloco de dados do HTML. "<" vira \u003c para o texto
+// ---- Funções puras (testadas em Node) ----
+
+// Coloca o JSON do projeto no bloco de dados do HTML. "<" vira \u003c para o texto
 // do aluno nunca fechar a tag <script> antes da hora.
-export function embedDiagramJson(templateHtml, json) {
+export function embedProjectJson(templateHtml, json) {
   const safe = json.replace(/</g, '\\u003c');
-  return templateHtml.replace(DATA_SCRIPT, (_, open, close) => open + safe + close);
+  return templateHtml.replace(DATA_SCRIPT, (_, open, _old, close) => open + safe + close);
 }
 
-// Hash curto (FNV-1a) para saber de qual diagrama embutido um autosave veio.
+// Lê o projeto embutido num HTML salvo por esta ferramenta.
+export function readProjectFromHtml(html) {
+  const match = DATA_SCRIPT.exec(String(html));
+  if (!match || match[2].trim() === 'null') throw new Error(NOT_A_PROJECT_FILE);
+  return deserializeProject(match[2]);
+}
+
+export function safeFileName(name, ext) {
+  const clean = String(name ?? '').replace(/[/\\:*?"<>|]/g, '-').trim();
+  return `${clean || 'diagrama'}.${ext}`;
+}
+
+// Hash curto (FNV-1a) para saber de qual projeto embutido um autosave veio.
 export function textHash(text) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -21,33 +36,24 @@ export function textHash(text) {
   return (h >>> 0).toString(36);
 }
 
-// Escolhe o diagrama inicial. Com diagrama embutido, o autosave só vale se foi feito
-// a partir desse mesmo conteúdo embutido (outro exercício pode ter o mesmo id).
-// Sem embutido, vale o autosave mais recente; null se não houver nada.
-export function pickInitialDiagram(embedded, embeddedHash, entries) {
+// Projeto inicial. Com projeto embutido, o autosave só vale se foi feito a partir desse
+// mesmo conteúdo embutido; sem embutido, vale o autosave mais recente; null se não houver.
+export function pickInitialProject(embedded, embeddedHash, entries) {
   if (embedded) {
     const own = entries
-      .filter((e) => e.base === embeddedHash && e.diagram.id === embedded.id)
+      .filter((e) => e.base === embeddedHash && e.project.id === embedded.id)
       .sort((a, b) => b.savedAt - a.savedAt)[0];
-    return own ? own.diagram : embedded;
+    return own ? own.project : embedded;
   }
   const latest = [...entries].sort((a, b) => b.savedAt - a.savedAt)[0];
-  return latest ? latest.diagram : null;
+  return latest ? latest.project : null;
 }
+
+// ---- Navegador: carregar e salvar automaticamente ----
 
 function embeddedText() {
   const text = document.getElementById('diagram-data')?.textContent.trim();
   return text && text !== 'null' ? text : null;
-}
-
-export function readEmbeddedDiagram() {
-  const text = embeddedText();
-  if (!text) return null;
-  try {
-    return deserializeProject(text);
-  } catch {
-    return null;
-  }
 }
 
 function readAutosaves() {
@@ -59,10 +65,10 @@ function readAutosaves() {
       try {
         const entry = JSON.parse(localStorage.getItem(key));
         if (entry && typeof entry.json === 'string') {
-          entries.push({ savedAt: entry.savedAt ?? 0, base: entry.base ?? null, diagram: deserializeProject(entry.json) });
+          entries.push({ savedAt: entry.savedAt ?? 0, base: entry.base ?? null, project: deserializeProject(entry.json) });
         }
       } catch {
-        // entrada corrompida: ignora
+        // entrada corrompida ou de outra versão: ignora
       }
     }
   } catch {
@@ -71,23 +77,27 @@ function readAutosaves() {
   return entries;
 }
 
-// Diagrama inicial e o hash do conteúdo embutido (base para os próximos autosaves).
-export function loadInitialDiagram(fallback) {
+// Projeto inicial e o hash do conteúdo embutido (base para os próximos autosaves).
+export function loadInitialProject(fallback) {
   const text = embeddedText();
-  const embedded = readEmbeddedDiagram();
+  let embedded = null;
+  try {
+    embedded = text ? deserializeProject(text) : null;
+  } catch {
+    embedded = null;
+  }
   const base = embedded ? textHash(text) : null;
-  const diagram = pickInitialDiagram(embedded, base, readAutosaves()) ?? fallback();
-  return { diagram, base };
+  return { project: pickInitialProject(embedded, base, readAutosaves()) ?? fallback(), base };
 }
 
 export function installAutosave(store, base = null) {
   let timer = null;
   const save = () => {
     try {
-      const d = store.project;
-      localStorage.setItem(AUTOSAVE_PREFIX + d.id, JSON.stringify({ savedAt: Date.now(), base, json: serializeProject(d) }));
+      const p = store.project;
+      localStorage.setItem(AUTOSAVE_PREFIX + p.id, JSON.stringify({ savedAt: Date.now(), base, json: serializeProject(p) }));
     } catch {
-      // sem espaço ou sem permissão: o aluno ainda pode exportar.
+      // sem espaço ou sem permissão: o aluno ainda pode salvar o projeto.
     }
   };
   store.subscribe((reason) => {
@@ -97,6 +107,8 @@ export function installAutosave(store, base = null) {
   });
   window.addEventListener('beforeunload', save);
 }
+
+// ---- Navegador: arquivos ----
 
 function download(filename, blob) {
   const url = URL.createObjectURL(blob);
@@ -109,122 +121,169 @@ function download(filename, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportHtml(store, template) {
-  const html = embedDiagramJson(template, serializeProject(store.project));
-  download('diagrama.html', new Blob([html], { type: 'text/html' }));
-  showToast('HTML exportado: abra o arquivo para editar e executar');
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function projectHtml(template, project) {
+  return new Blob([embedProjectJson(template, serializeProject(project))], { type: 'text/html' });
 }
 
-export function exportJson(store) {
-  download('diagrama.json', new Blob([serializeProject(store.project)], { type: 'application/json' }));
-  showToast('JSON exportado');
+export function saveProject(store, template) {
+  download('projeto.html', projectHtml(template, store.project));
+  showToast('Projeto salvo: abra o arquivo para continuar editando e executando');
 }
 
-export function exportPng(canvas) {
-  const { svg, width, height } = canvas.toSvgString();
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  const img = new Image();
-  img.onload = () => {
-    const scale = 2;
-    const c = document.createElement('canvas');
-    c.width = Math.ceil(width * scale);
-    c.height = Math.ceil(height * scale);
-    const ctx = c.getContext('2d');
-    ctx.scale(scale, scale);
-    ctx.drawImage(img, 0, 0, width, height);
-    URL.revokeObjectURL(url);
-    c.toBlob((blob) => {
-      download('diagrama.png', blob);
-      showToast('Imagem PNG exportada');
-    }, 'image/png');
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-    showToast('Não foi possível gerar a imagem');
-  };
-  img.src = url;
-}
-
-// PDF pela impressão do navegador ("Salvar como PDF"), só com o diagrama em fundo claro.
-export function exportPdf(canvas) {
-  const area = document.createElement('div');
-  area.className = 'print-area';
-  area.innerHTML = canvas.toSvgString({ theme: 'paper' }).svg;
-  document.body.append(area);
-  const cleanup = () => {
-    area.remove();
-    window.removeEventListener('afterprint', cleanup);
-  };
-  window.addEventListener('afterprint', cleanup);
-  window.print();
-  setTimeout(cleanup, 1000);
-}
-
-export function importJsonFile(file, store) {
-  file.text().then((text) => {
-    try {
-      store.replace(deserializeProject(text));
-      showToast('Diagrama importado');
-    } catch (err) {
-      showToast(err.message);
-    }
+function pngBlob({ svg, width, height }) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2;
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(width * scale);
+      c.height = Math.ceil(height * scale);
+      const ctx = c.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, width, height);
+      URL.revokeObjectURL(url);
+      c.toBlob(resolve, 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível gerar a imagem')); };
+    img.src = url;
   });
 }
 
-// Botões da barra superior: Novo, Importar e o menu Exportar.
-export function installFileActions(container, { store, canvas, template, newDiagram }) {
-  container.innerHTML = `
-    <button type="button" class="btn" id="file-new">Novo diagrama</button>
-    <button type="button" class="btn" id="file-import">Importar JSON</button>
-    <input type="file" id="file-import-input" accept=".json,application/json" hidden>
-    <button type="button" class="btn btn-primary" id="file-export" aria-haspopup="true" aria-expanded="false">Exportar</button>
-    <div class="menu" id="file-menu" role="menu" hidden>
-      <button type="button" role="menuitem" data-export="html">HTML (editável, com animação)</button>
-      <button type="button" role="menuitem" data-export="png">Imagem PNG</button>
-      <button type="button" role="menuitem" data-export="pdf">PDF (pela impressão)</button>
-      <button type="button" role="menuitem" data-export="json">JSON do diagrama</button>
-    </div>`;
+export async function exportTabs(store, template, canvas, tabIds, format) {
+  const tabs = store.project.tabs.filter((t) => tabIds.includes(t.id));
+  if (tabs.length === 0) return;
+  if (format === 'html') {
+    const name = tabs.length === 1 ? safeFileName(tabs[0].name, 'html') : 'projeto.html';
+    download(name, projectHtml(template, subsetProject(store.project, tabIds)));
+    showToast('HTML exportado');
+    return;
+  }
+  try {
+    for (const tab of tabs) {
+      const drawing = canvas.renderTabSvg(tab, store.settings, { theme: 'board' });
+      const blob = format === 'svg'
+        ? new Blob([drawing.svg], { type: 'image/svg+xml' })
+        : await pngBlob(drawing);
+      download(safeFileName(tab.name, format), blob);
+      await pause(300);
+    }
+    showToast(tabs.length === 1 ? `${format.toUpperCase()} exportado` : `${tabs.length} arquivos ${format.toUpperCase()} exportados`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
 
-  const newBtn = container.querySelector('#file-new');
-  let confirmTimer = null;
-  newBtn.addEventListener('click', () => {
-    if (store.mode !== 'edit') return;
-    if (!newBtn.dataset.confirm) {
-      newBtn.dataset.confirm = '1';
-      newBtn.textContent = 'Clique de novo para apagar o atual';
-      confirmTimer = setTimeout(() => { delete newBtn.dataset.confirm; newBtn.textContent = 'Novo diagrama'; }, 3000);
+function escapeText(value) {
+  return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+export function openExportDialog(store, template, canvas) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'export-dialog';
+  dialog.innerHTML = `
+    <form method="dialog">
+      <h2>Exportar</h2>
+      <fieldset>
+        <legend>Abas</legend>
+        ${store.project.tabs.map((t) => `
+          <label class="check"><input type="checkbox" name="tab" value="${escapeText(t.id)}"
+            ${t.id === store.project.activeTabId ? 'checked' : ''}> ${escapeText(t.name)}</label>`).join('')}
+      </fieldset>
+      <fieldset>
+        <legend>Formato</legend>
+        <label class="check"><input type="radio" name="format" value="html" checked> HTML (editável, com animação)</label>
+        <label class="check"><input type="radio" name="format" value="svg"> SVG (só o desenho, um arquivo por aba)</label>
+        <label class="check"><input type="radio" name="format" value="png"> PNG (só o desenho, um arquivo por aba)</label>
+      </fieldset>
+      <div class="row">
+        <button type="submit" class="btn btn-primary" value="export">Exportar</button>
+        <button type="submit" class="btn" value="cancel">Cancelar</button>
+      </div>
+    </form>`;
+  document.body.append(dialog);
+  const exportBtn = dialog.querySelector('button[value="export"]');
+  const selected = () => [...dialog.querySelectorAll('input[name="tab"]:checked')].map((i) => i.value);
+  const sync = () => { exportBtn.disabled = selected().length === 0; };
+  dialog.addEventListener('change', sync);
+  dialog.addEventListener('close', () => {
+    const ids = selected();
+    const format = dialog.querySelector('input[name="format"]:checked').value;
+    const go = dialog.returnValue === 'export';
+    dialog.remove();
+    if (go) exportTabs(store, template, canvas, ids, format);
+  });
+  sync();
+  dialog.showModal();
+}
+
+function readFileProject(file) {
+  return file.text().then(readProjectFromHtml);
+}
+
+export function openProjectFile(file, store) {
+  readFileProject(file)
+    .then((project) => { store.replace(project); showToast('Projeto aberto'); })
+    .catch(() => showToast(NOT_A_PROJECT_FILE));
+}
+
+export function bringTabsFile(file, store) {
+  readFileProject(file)
+    .then((other) => {
+      let count = 0;
+      store.updateProject((p) => { count = mergeTabs(p, other); });
+      showToast(count === 1 ? '1 aba trazida' : `${count} abas trazidas`);
+    })
+    .catch(() => showToast(NOT_A_PROJECT_FILE));
+}
+
+// Botão que pede um segundo clique em até 3 s antes de agir.
+function confirmingButton(btn, label, confirmLabel, action) {
+  let timer = null;
+  btn.addEventListener('click', () => {
+    if (!btn.dataset.confirm) {
+      btn.dataset.confirm = '1';
+      btn.textContent = confirmLabel;
+      timer = setTimeout(() => { delete btn.dataset.confirm; btn.textContent = label; }, 3000);
       return;
     }
-    clearTimeout(confirmTimer);
-    delete newBtn.dataset.confirm;
-    newBtn.textContent = 'Novo diagrama';
-    store.replace(newDiagram());
+    clearTimeout(timer);
+    delete btn.dataset.confirm;
+    btn.textContent = label;
+    action();
   });
+}
 
-  const fileInput = container.querySelector('#file-import-input');
-  container.querySelector('#file-import').addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', () => {
-    if (fileInput.files[0]) importJsonFile(fileInput.files[0], store);
-    fileInput.value = '';
-  });
+// Botões da barra superior.
+export function installFileActions(container, { store, canvas, template, newProject }) {
+  container.innerHTML = `
+    <button type="button" class="btn" id="file-new">Novo projeto</button>
+    <button type="button" class="btn" id="file-open">Abrir projeto</button>
+    <button type="button" class="btn" id="file-bring">Trazer abas</button>
+    <input type="file" id="file-open-input" accept=".html,text/html" hidden>
+    <input type="file" id="file-bring-input" accept=".html,text/html" hidden>
+    <button type="button" class="btn btn-primary" id="file-save">Salvar projeto</button>
+    <button type="button" class="btn" id="file-export">Exportar</button>`;
 
-  const exportBtn = container.querySelector('#file-export');
-  const menu = container.querySelector('#file-menu');
-  const setMenu = (open) => {
-    menu.hidden = !open;
-    exportBtn.setAttribute('aria-expanded', String(open));
-  };
-  exportBtn.addEventListener('click', () => setMenu(menu.hidden));
-  document.addEventListener('pointerdown', (ev) => {
-    if (!container.contains(ev.target)) setMenu(false);
+  const editing = () => store.mode === 'edit';
+  const openInput = container.querySelector('#file-open-input');
+  const bringInput = container.querySelector('#file-bring-input');
+
+  confirmingButton(container.querySelector('#file-new'), 'Novo projeto', 'Clique de novo para apagar o atual',
+    () => { if (editing()) store.replace(newProject()); });
+  confirmingButton(container.querySelector('#file-open'), 'Abrir projeto', 'Clique de novo para substituir o atual',
+    () => { if (editing()) openInput.click(); });
+  container.querySelector('#file-bring').addEventListener('click', () => { if (editing()) bringInput.click(); });
+  openInput.addEventListener('change', () => {
+    if (openInput.files[0]) openProjectFile(openInput.files[0], store);
+    openInput.value = '';
   });
-  menu.addEventListener('click', (ev) => {
-    const kind = ev.target.closest('[data-export]')?.dataset.export;
-    if (!kind) return;
-    setMenu(false);
-    if (kind === 'html') exportHtml(store, template);
-    if (kind === 'png') exportPng(canvas);
-    if (kind === 'pdf') exportPdf(canvas);
-    if (kind === 'json') exportJson(store);
+  bringInput.addEventListener('change', () => {
+    if (bringInput.files[0]) bringTabsFile(bringInput.files[0], store);
+    bringInput.value = '';
   });
+  container.querySelector('#file-save').addEventListener('click', () => saveProject(store, template));
+  container.querySelector('#file-export').addEventListener('click', () => openExportDialog(store, template, canvas));
 }

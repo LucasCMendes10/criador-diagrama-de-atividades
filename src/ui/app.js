@@ -8,7 +8,7 @@ import { installConnect } from './connect.js';
 import { createRunner } from './runner.js';
 import { createScenariosPanel } from './scenarios-panel.js';
 import { createTabsBar } from './tabs-bar.js';
-import { loadInitialDiagram, installAutosave, installFileActions } from './export.js';
+import { loadInitialProject, installAutosave, installFileActions } from './export.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
 const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
@@ -51,8 +51,8 @@ function renderIssuesSummary(store) {
 }
 
 function main() {
-  const initial = loadInitialDiagram(createProject);
-  const store = createStore(initial.diagram);
+  const initial = loadInitialProject(createProject);
+  const store = createStore(initial.project);
   installAutosave(store, initial.base);
   const canvas = createCanvas(document.getElementById('board'), store);
   installConnect(canvas, store);
@@ -61,7 +61,7 @@ function main() {
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
   createTabsBar(document.getElementById('sheet-tabs'), store);
   installFileActions(document.getElementById('file-actions'), {
-    store, canvas, template: PAGE_TEMPLATE, newDiagram: createProject,
+    store, canvas, template: PAGE_TEMPLATE, newProject: createProject,
   });
 
   let offset = 0;
