@@ -1,6 +1,6 @@
 # Criador de diagrama de atividades
 
-Ferramenta para quem está começando em lógica de programação. O aluno desenha um diagrama de atividades, escreve o que cada passo faz e **vê uma bolinha branca (o dado) percorrer o fluxo**, passando pelas decisões até uma saída. Erros de lógica (cenário não mapeado, loop infinito, variável inexistente, tipos incompatíveis) aparecem marcados no próprio diagrama.
+Ferramenta para quem está começando em lógica de programação. O aluno desenha um diagrama de atividades, escreve o que cada passo faz e **vê uma bolinha branca (o dado) percorrer o fluxo**, passando pelas decisões até a saída. Erros de lógica (cenário não mapeado, loop infinito, variável inexistente, tipos incompatíveis) aparecem marcados no próprio diagrama.
 
 Tudo roda em **um único arquivo .html**, sem instalação e sem internet.
 
@@ -16,20 +16,22 @@ Abra `dist/diagrama-de-atividades.html` no navegador. Para rodar os testes: `npm
 
 | Elemento | Forma | Para que serve |
 |---|---|---|
-| Entrada | círculo verde | Onde a bolinha nasce. Só um por diagrama. |
-| Ação | retângulo | Um passo: `recebe`, `calcula` ou `exibe`. |
-| Condição | losango | Uma comparação com saídas `true` e `false`. |
-| Saída | círculo vermelho | Encerra o fluxo. Pode ter um nome (usado nos cenários). |
+| Entrada | círculo verde | Onde a bolinha nasce. Só uma por diagrama. |
+| Ação | retângulo | Um passo: `receber`, `calcular` ou `exibir`. |
+| Condição | losango | Uma condição com saídas `true` e `false`. |
+| Saída | círculo vermelho | Fim do fluxo. **Só uma por diagrama**: todos os caminhos terminam nela. |
 
 Para ligar, puxe a alça amarela de um elemento até outro, ou clique na alça e depois no outro elemento. A primeira saída de um losango pergunta se é `true` ou `false`; a segunda recebe o rótulo que sobrou.
+
+As linhas são desenhadas em **ângulo reto**: saem do meio dos lados do retângulo e das pontas do losango. Uma linha que volta para cima (laço) contorna pela esquerda. As **setas vêm ligadas**; desligue em "Mostrar setas".
 
 ## A linguagem do aluno
 
 **Ações**
 
-- `recebe idade`: pede um valor e guarda na variável `idade`.
-- `calcula media = (nota1 + nota2) / 2`: faz uma conta e guarda o resultado.
-- `exibe "Olá, " + nome`: mostra um resultado.
+- `receber idade`: pede um valor e guarda na variável `idade`.
+- `calcular media = (nota1 + nota2) / 2`: faz uma conta e guarda o resultado.
+- `exibir "Olá, " + nome`: mostra um resultado.
 
 **Condições**
 
@@ -42,66 +44,83 @@ Para ligar, puxe a alça amarela de um elemento até outro, ou clique na alça e
 - Decimais com ponto: `3.5`. Um valor digitado como `3,5` é recusado com a dica de usar ponto.
 - O tipo vem do valor digitado: número ou texto. Comparar texto com número é erro.
 - `+` com texto junta os textos; as outras contas só funcionam com números.
-- Não existe `contador++`: escreva `calcula contador = contador + 1`.
+- Não existe `contador++`: escreva `calcular contador = contador + 1`.
 - A conta segue a ordem da matemática: `nota1 + nota2 / 2` divide só a `nota2`. Para a média, use parênteses.
 
 ## Erros que o sistema aponta
 
-Antes de executar (marcados no diagrama): falta entrada ou saída, elemento solto, retângulo sem saída, losango sem saída, caminho que nunca chega numa saída, texto inválido, `recebe` repetido, variável usada antes de ser criada. Avisos não impedem a execução: losango com só uma saída, variável criada só em alguns caminhos, laço que nunca muda a condição.
+Antes de executar (marcados no diagrama): falta entrada ou saída, mais de uma saída, elemento solto, retângulo sem saída, losango sem saída, caminho que nunca chega na saída, texto inválido, `receber` repetido, variável usada antes de ser criada. Avisos não impedem a execução: losango com só uma saída, variável criada só em alguns caminhos, laço que nunca muda a condição.
 
 Durante a execução (a bolinha para no elemento):
 
 - **Cenário não mapeado**: o losango não tem a saída para o resultado.
-- **Possível loop infinito**: passou de 500 elementos visitados.
+- **Possível loop infinito**: um laço passou de **100 voltas** (a contagem é por laço e recomeça quando o laço termina, então um laço dentro de outro funciona normalmente) ou a bolinha passou por 10.000 elementos.
 - **Variável não definida**, **tipos incompatíveis** e **divisão por zero**.
+
+## Abas
+
+Um projeto tem várias abas, cada uma com seu diagrama e seus cenários de teste. Na barra embaixo do quadro: **+** cria uma aba, duplo clique renomeia e o botão **⋯** renomeia, duplica ou exclui (pede um segundo clique). Durante a execução não dá para trocar de aba.
 
 ## Cenários de teste
 
-Na aba **Cenários**, cada cenário guarda os valores de entrada, a saída esperada (o que cada `exibe` deve mostrar, na ordem; obrigatória) e, se quiser, em qual saída o fluxo deve terminar. O resultado aparece como ✓ passou, ✗ falhou, ∞ loop infinito ou ⚠ erro, com a explicação.
+Na aba **Cenários** do painel, cada cenário guarda os valores de entrada e a saída esperada (o que cada `exibir` deve mostrar, na ordem; obrigatória). O resultado aparece como ✓ passou, ✗ falhou, ∞ loop infinito ou ⚠ erro, com a explicação.
 
-## Exportar
+## Salvar, exportar e abrir
 
-- **HTML**: cópia do aplicativo com o diagrama e os cenários. Abre em qualquer navegador, é editável e mantém a animação.
-- **PNG** e **PDF** (pela impressão do navegador): imagem estática.
-- **JSON**: só os dados do diagrama, para importar depois.
+- **Salvar projeto**: baixa `projeto.html` com todas as abas. O arquivo abre em qualquer navegador, é editável e mantém a animação.
+- **Exportar**: escolha as abas e o formato:
+  - **HTML**: projeto só com as abas escolhidas;
+  - **SVG** ou **PNG**: só o desenho, um arquivo por aba.
+- **Abrir projeto**: abre um `.html` salvo pela ferramenta no lugar do projeto atual (pede um segundo clique).
+- **Trazer abas**: adiciona as abas de outro `.html` ao projeto atual, por exemplo para montar uma lista de exercícios.
 
 O editor também salva sozinho no navegador enquanto você trabalha.
 
-## Formato do diagrama (versão 1)
+## Formato do projeto (versão 2)
 
 Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "id": "qualquer-id",
-  "nodes": [
-    { "id": "n1", "type": "start", "x": 360, "y": 96 },
-    { "id": "n2", "type": "action", "x": 360, "y": 204, "verb": "recebe", "text": "idade" },
-    { "id": "n3", "type": "decision", "x": 360, "y": 324, "condition": "idade < 18" },
-    { "id": "n4", "type": "action", "x": 192, "y": 444, "verb": "exibe", "text": "\"menor\"" },
-    { "id": "n5", "type": "end", "x": 192, "y": 576, "name": "Menor" }
-  ],
-  "edges": [
-    { "id": "e1", "from": "n1", "to": "n2" },
-    { "id": "e2", "from": "n2", "to": "n3" },
-    { "id": "e3", "from": "n3", "to": "n4", "label": "true" },
-    { "id": "e4", "from": "n4", "to": "n5" }
-  ],
-  "scenarios": [
-    { "id": "s1", "name": "Menor de idade", "inputs": { "idade": "15" },
-      "expectedOutputs": ["menor"], "expectedEnd": "Menor", "hideExpected": false }
-  ],
-  "settings": { "showArrows": false, "useForm": true, "stepLimit": 500 }
+  "settings": { "showArrows": true, "useForm": true },
+  "activeTabId": "t1",
+  "tabs": [
+    {
+      "id": "t1",
+      "name": "Maior de idade",
+      "nodes": [
+        { "id": "n1", "type": "start", "x": 360, "y": 96 },
+        { "id": "n2", "type": "action", "x": 360, "y": 204, "verb": "receber", "text": "idade" },
+        { "id": "n3", "type": "decision", "x": 360, "y": 324, "condition": "idade < 18" },
+        { "id": "n4", "type": "action", "x": 192, "y": 444, "verb": "exibir", "text": "\"menor\"" },
+        { "id": "n5", "type": "action", "x": 552, "y": 444, "verb": "exibir", "text": "\"maior\"" },
+        { "id": "n6", "type": "end", "x": 360, "y": 576 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "n1", "to": "n2" },
+        { "id": "e2", "from": "n2", "to": "n3" },
+        { "id": "e3", "from": "n3", "to": "n4", "label": "true" },
+        { "id": "e4", "from": "n3", "to": "n5", "label": "false" },
+        { "id": "e5", "from": "n4", "to": "n6" },
+        { "id": "e6", "from": "n5", "to": "n6" }
+      ],
+      "scenarios": [
+        { "id": "s1", "name": "Menor de idade", "inputs": { "idade": "15" },
+          "expectedOutputs": ["menor"], "hideExpected": false }
+      ]
+    }
+  ]
 }
 ```
 
-`x` e `y` são o centro de cada elemento. Para embutir num HTML, substitua o conteúdo de `<script id="diagram-data" type="application/json">` pelo JSON, trocando `<` por `\u003c`.
+`x` e `y` são o centro de cada elemento. Para gerar um arquivo que a ferramenta abre, substitua o conteúdo de `<script id="diagram-data" type="application/json">` em `dist/diagrama-de-atividades.html` pelo JSON, trocando `<` por `\u003c`.
 
 ## Estrutura do código
 
 - `src/lang/`: análise e avaliação da linguagem do aluno.
-- `src/model/`: o diagrama e as regras de ligação.
-- `src/engine/`: validação, interpretador passo a passo e cenários.
-- `src/ui/`: quadro SVG, painéis, animação e exportação.
+- `src/model/`: o diagrama de cada aba, as regras de ligação e o projeto com as abas.
+- `src/engine/`: validação, laços, interpretador passo a passo e cenários.
+- `src/ui/`: quadro SVG, rotas das linhas, abas, painéis, animação, salvar e exportar.
 - `build.mjs`: junta tudo em `dist/diagrama-de-atividades.html`.
