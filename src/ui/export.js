@@ -1,5 +1,5 @@
 import { serializeProject, deserializeProject, subsetProject, mergeTabs } from '../model/project.js';
-import { showToast } from './toast.js';
+import { showToast, confirmingButton } from './toast.js';
 
 const DATA_SCRIPT = /(<script id="diagram-data" type="application\/json">)([\s\S]*?)(<\/script>)/;
 const AUTOSAVE_PREFIX = 'diagrama-atividades:';
@@ -101,7 +101,7 @@ export function installAutosave(store, base = null) {
     }
   };
   store.subscribe((reason) => {
-    if (!['diagram', 'project', 'tab', 'replace'].includes(reason)) return;
+    if (!['diagram', 'project', 'tab', 'replace', 'history'].includes(reason)) return;
     clearTimeout(timer);
     timer = setTimeout(save, 500);
   });
@@ -188,6 +188,7 @@ export function openExportDialog(store, template, canvas) {
       <h2>Exportar</h2>
       <fieldset>
         <legend>Abas</legend>
+        <label class="check select-all"><input type="checkbox" name="all"> Selecionar todas</label>
         ${store.project.tabs.map((t) => `
           <label class="check"><input type="checkbox" name="tab" value="${escapeText(t.id)}"
             ${t.id === store.project.activeTabId ? 'checked' : ''}> ${escapeText(t.name)}</label>`).join('')}
@@ -206,7 +207,17 @@ export function openExportDialog(store, template, canvas) {
   document.body.append(dialog);
   const exportBtn = dialog.querySelector('button[value="export"]');
   const selected = () => [...dialog.querySelectorAll('input[name="tab"]:checked')].map((i) => i.value);
-  const sync = () => { exportBtn.disabled = selected().length === 0; };
+  const tabBoxes = [...dialog.querySelectorAll('input[name="tab"]')];
+  const allBox = dialog.querySelector('input[name="all"]');
+  const sync = () => {
+    const count = selected().length;
+    exportBtn.disabled = count === 0;
+    allBox.checked = count === tabBoxes.length;
+    allBox.indeterminate = count > 0 && count < tabBoxes.length;
+  };
+  allBox.addEventListener('change', () => {
+    for (const box of tabBoxes) box.checked = allBox.checked;
+  });
   dialog.addEventListener('change', sync);
   dialog.addEventListener('close', () => {
     const ids = selected();
@@ -237,23 +248,6 @@ export function bringTabsFile(file, store) {
       showToast(count === 1 ? '1 aba trazida' : `${count} abas trazidas`);
     })
     .catch(() => showToast(NOT_A_PROJECT_FILE));
-}
-
-// Botão que pede um segundo clique em até 3 s antes de agir.
-function confirmingButton(btn, label, confirmLabel, action) {
-  let timer = null;
-  btn.addEventListener('click', () => {
-    if (!btn.dataset.confirm) {
-      btn.dataset.confirm = '1';
-      btn.textContent = confirmLabel;
-      timer = setTimeout(() => { delete btn.dataset.confirm; btn.textContent = label; }, 3000);
-      return;
-    }
-    clearTimeout(timer);
-    delete btn.dataset.confirm;
-    btn.textContent = label;
-    action();
-  });
 }
 
 // Botões da barra superior.

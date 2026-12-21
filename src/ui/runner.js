@@ -313,13 +313,13 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     if (reason === 'project') {
       for (const id of formsByTab.keys()) if (!store.project.tabs.some((t) => t.id === id)) formsByTab.delete(id);
     }
-    if ((reason === 'tab' || reason === 'replace') && !session) {
+    if ((reason === 'tab' || reason === 'replace' || reason === 'history') && !session) {
       // O painel mostra só a execução da aba atual.
       setStatus('', '');
       outputLog.replaceChildren();
       renderVars(new Map());
     }
-    if (['diagram', 'project', 'tab', 'replace'].includes(reason)) {
+    if (['diagram', 'project', 'tab', 'replace', 'history'].includes(reason)) {
       if (!session) clearBoard();
       renderForm();
     }

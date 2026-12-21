@@ -118,7 +118,7 @@ export function installConnect(canvas, store) {
       if (!edge) return;
       lockSides(edge);
       edge.mid = value;
-    }, { group: `mid:${edgeDrag.edgeId}` });
+    }, { group: `mid:${edgeDrag.edgeId}`, gesture: true });
   }
 
   function endEdgeDrag(ev) {
@@ -223,6 +223,17 @@ export function installConnect(canvas, store) {
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') { cancel(); closeMenu(); }
   });
+
+  // Com uma ligação em andamento, Ctrl+Z só cancela a ligação (não desfaz o passo anterior).
+  // Fase de captura: roda antes do atalho de desfazer.
+  document.addEventListener('keydown', (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 'z') return;
+    if (!pending && !menu) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    cancel();
+    closeMenu();
+  }, true);
 
   // O quadro é redesenhado a cada mudança: reaplica o destaque da origem.
   store.subscribe((reason) => {

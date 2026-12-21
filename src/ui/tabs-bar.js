@@ -132,7 +132,7 @@ export function createTabsBar(el, store) {
   });
 
   store.subscribe((reason) => {
-    if (['tab', 'project', 'replace', 'mode'].includes(reason)) {
+    if (['tab', 'project', 'replace', 'mode', 'history'].includes(reason)) {
       if (reason !== 'project') closeMenu();
       render();
     }

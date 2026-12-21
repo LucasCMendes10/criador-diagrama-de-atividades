@@ -3,6 +3,7 @@ import { receberVariables } from '../engine/analysis.js';
 import { addScenario, updateScenario, removeScenario } from '../model/diagram.js';
 import { inputProblem } from '../lang/values.js';
 import { blockedMessage } from './runner.js';
+import { confirmingButton } from './toast.js';
 
 const BADGES = {
   pass: { cls: 'pass', text: '✓ Passou' },
@@ -85,7 +86,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
       const id = li.dataset.id;
       li.querySelector('[data-act="run"]').addEventListener('click', () => runOne(id));
       li.querySelector('[data-act="edit"]').addEventListener('click', () => { editing = id; render(); });
-      li.querySelector('[data-act="delete"]').addEventListener('click', () => {
+      confirmingButton(li.querySelector('[data-act="delete"]'), 'Excluir', 'Clique de novo para excluir', () => {
         results.delete(id);
         store.update((dd) => removeScenario(dd, id));
       });
@@ -202,18 +203,18 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
 
   store.subscribe((reason) => {
     if (reason === 'replace') perTab.clear();
-    if (reason === 'project' || reason === 'tab') {
+    if (reason === 'project' || reason === 'tab' || reason === 'history') {
       // Aba excluída: esquece os resultados (o id pode ser reaproveitado por uma aba nova).
       for (const id of perTab.keys()) if (!store.project.tabs.some((t) => t.id === id)) perTab.delete(id);
     }
-    if (reason === 'replace' || reason === 'tab') {
+    if (reason === 'replace' || reason === 'tab' || reason === 'history') {
       editing = null;
       state = stateFor(store.project.activeTabId);
       ({ results, revealed } = state);
     }
     const next = flowSignature(store.get());
     if (next !== state.signature) { results.clear(); state.signature = next; }
-    if (['diagram', 'project', 'tab', 'replace'].includes(reason)) {
+    if (['diagram', 'project', 'tab', 'replace', 'history'].includes(reason)) {
       if (!editing) render();
     }
   });

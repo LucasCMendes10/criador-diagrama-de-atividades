@@ -1,4 +1,5 @@
 import { getNode, updateNode, removeNode, removeEdge } from '../model/diagram.js';
+import { confirmingButton } from './toast.js';
 
 const VERB_HELP = {
   receber: { placeholder: 'idade', hint: 'Nome da variável que vai guardar o valor digitado. Sem acento e sem começar com número.' },
@@ -14,14 +15,6 @@ function html(strings, ...values) {
 
 const LANGUAGE_GUIDE = `
   <h2>Nenhum elemento selecionado</h2>
-  <p class="hint">Use a barra de cima para adicionar elementos e clique em um deles para editar.</p>
-  <h3>Ações (retângulo)</h3>
-  <p><code>receber idade</code> guarda o valor digitado.<br>
-  <code>calcular media = (n1 + n2) / 2</code> faz uma conta.<br>
-  <code>exibir "Olá " + nome</code> mostra um resultado.</p>
-  <h3>Condições (losango)</h3>
-  <p><code>=</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code>
-  e para juntar: <code>idade &lt; 18 e responsavel &gt;= 1</code>, <code>a &gt; 1 ou b &gt; 1</code>.</p>
   <h3>Lembretes</h3>
   <p class="hint">Variáveis sem acento e sem começar com número. Decimais com ponto (3.5).
   A conta segue a ordem da matemática: <code>n1 + n2 / 2</code> divide só o n2.</p>
@@ -110,7 +103,7 @@ export function createInspector(el, store) {
 
     const bind = (selector, prop) => {
       el.querySelector(selector)?.addEventListener('input', (ev) => {
-        store.update((dd) => updateNode(dd, node.id, { [prop]: ev.target.value }));
+        store.update((dd) => updateNode(dd, node.id, { [prop]: ev.target.value }), { group: `campo:${node.id}:${prop}` });
       });
     };
     bind('#insp-text', 'text');
@@ -124,10 +117,14 @@ export function createInspector(el, store) {
         if (e) { delete e.fromSide; delete e.toSide; delete e.mid; }
       });
     });
-    el.querySelector('#insp-delete')?.addEventListener('click', () => {
-      store.update((dd) => (node ? removeNode(dd, node.id) : removeEdge(dd, edge.id)));
-      store.setSelection({});
-    });
+    const del = el.querySelector('#insp-delete');
+    if (del) {
+      const label = del.textContent;
+      confirmingButton(del, label, 'Clique de novo para excluir', () => {
+        store.update((dd) => (node ? removeNode(dd, node.id) : removeEdge(dd, edge.id)));
+        store.setSelection({});
+      });
+    }
   }
 
   function renderIssues() {

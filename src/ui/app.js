@@ -9,6 +9,7 @@ import { createRunner } from './runner.js';
 import { createScenariosPanel } from './scenarios-panel.js';
 import { createTabsBar } from './tabs-bar.js';
 import { loadInitialProject, installAutosave, installFileActions } from './export.js';
+import { boardIssues } from '../engine/validator.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
 const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
@@ -22,38 +23,59 @@ export function selectTab(name) {
   });
 }
 
+// Mensagem do quadro: nada quando está tudo certo; com problemas, uma caixa maior.
+// Falta de entrada/saída não aparece aqui (só ao executar).
 function renderIssuesSummary(store) {
   const box = document.getElementById('issues-summary');
-  if (store.mode !== 'edit') { box.replaceChildren(); return; }
-  const errors = store.issues.filter((i) => i.severity === 'error');
-  const warnings = store.issues.filter((i) => i.severity === 'warning');
-  const chips = [];
-  for (const issue of store.issues.filter((i) => !i.nodeId)) {
-    chips.push({ cls: issue.severity, text: issue.message });
-  }
+  const issues = boardIssues(store.issues);
+  if (store.mode !== 'edit' || issues.length === 0) { box.replaceChildren(); return; }
+  const errors = issues.filter((i) => i.severity === 'error').length;
+  const warnings = issues.filter((i) => i.severity === 'warning').length;
   const parts = [];
-  if (errors.length) parts.push(`${errors.length} ${errors.length === 1 ? 'erro' : 'erros'}`);
-  if (warnings.length) parts.push(`${warnings.length} ${warnings.length === 1 ? 'aviso' : 'avisos'}`);
-  if (parts.length) {
-    chips.push({
-      cls: errors.length ? 'error' : 'warning',
-      text: `${parts.join(' e ')} no diagrama. Clique nos elementos marcados para ver o que corrigir.`,
-    });
-  } else if (store.get().nodes.length > 2) {
-    chips.push({ cls: 'ok', text: 'Diagrama sem problemas. Já dá para executar.' });
+  if (errors) parts.push(`${errors} ${errors === 1 ? 'erro' : 'erros'}`);
+  if (warnings) parts.push(`${warnings} ${warnings === 1 ? 'aviso' : 'avisos'}`);
+  const card = document.createElement('div');
+  card.className = `issue-card ${errors ? 'error' : 'warning'}`;
+  const title = document.createElement('strong');
+  title.textContent = `${parts.join(' e ')} no diagrama`;
+  card.append(title);
+  for (const issue of issues.filter((i) => !i.nodeId)) {
+    const p = document.createElement('p');
+    p.textContent = issue.message;
+    card.append(p);
   }
-  box.replaceChildren(...chips.map(({ cls, text }) => {
-    const div = document.createElement('div');
-    div.className = `issue-chip ${cls}`;
-    div.textContent = text;
-    return div;
-  }));
+  const hint = document.createElement('p');
+  hint.textContent = 'Clique nos elementos marcados para ver o que corrigir.';
+  card.append(hint);
+  box.replaceChildren(card);
+}
+
+function installHistory(store) {
+  const undoBtn = document.getElementById('btn-undo');
+  const redoBtn = document.getElementById('btn-redo');
+  const sync = () => {
+    undoBtn.disabled = !store.canUndo || store.mode !== 'edit';
+    redoBtn.disabled = !store.canRedo || store.mode !== 'edit';
+  };
+  undoBtn.addEventListener('click', () => store.undo());
+  redoBtn.addEventListener('click', () => store.redo());
+  document.addEventListener('keydown', (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+    // Dentro de um campo de texto vale o desfazer do próprio campo.
+    if (ev.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const key = ev.key.toLowerCase();
+    if (key === 'z' && !ev.shiftKey) { ev.preventDefault(); store.undo(); }
+    if (key === 'y') { ev.preventDefault(); store.redo(); }
+  });
+  store.subscribe(sync);
+  sync();
 }
 
 function main() {
   const initial = loadInitialProject(createProject);
   const store = createStore(initial.project);
   installAutosave(store, initial.base);
+  installHistory(store);
   const canvas = createCanvas(document.getElementById('board'), store);
   installConnect(canvas, store);
   createInspector(document.getElementById('panel-element'), store);
@@ -98,7 +120,7 @@ function main() {
     if (reason === 'selection' && (store.selection.nodeId || store.selection.edgeId) && store.mode === 'edit') {
       selectTab('element');
     }
-    if (reason === 'replace') arrows.checked = store.settings.showArrows;
+    if (reason === 'replace' || reason === 'history') arrows.checked = store.settings.showArrows;
     renderIssuesSummary(store);
   });
   renderIssuesSummary(store);

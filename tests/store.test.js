@@ -140,3 +140,14 @@ test('desfazer limpa a seleção', () => {
   store.undo();
   assert.deepEqual(store.selection, { nodeId: null, edgeId: null });
 });
+
+test('arraste é um passo só, mesmo com pausa longa no meio', () => {
+  const { store, tick } = clockStore();
+  store.update((d) => addNode(d, 'action'));
+  store.update((d) => { d.nodes[0].x = 10; }, { group: 'move:n1', gesture: true });
+  tick(5000);
+  store.update((d) => { d.nodes[0].x = 20; }, { group: 'move:n1', gesture: true });
+  store.endGroup();
+  store.undo();
+  assert.equal(store.get().nodes[0].x, 0);
+});

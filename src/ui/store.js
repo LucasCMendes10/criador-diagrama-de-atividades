@@ -18,9 +18,11 @@ export function createStore(project, { now = () => Date.now() } = {}) {
   const snapshot = () => ({ project: structuredClone(store.project), fileHandle: store.fileHandle });
 
   // Guarda o estado atual antes de uma mudança (ou junta com o passo anterior do mesmo grupo).
-  function record(group) {
+  // gesture: arraste em andamento, junta sem limite de tempo até endGroup().
+  function record(group, gesture = false) {
     const t = now();
-    const joins = group && lastGroup && lastGroup.name === group && t - lastGroup.at < GROUP_WINDOW_MS;
+    const joins = group && lastGroup && lastGroup.name === group
+      && (gesture || t - lastGroup.at < GROUP_WINDOW_MS);
     lastGroup = group ? { name: group, at: t } : null;
     if (joins) return;
     undoStack.push(snapshot());
@@ -60,15 +62,15 @@ export function createStore(project, { now = () => Date.now() } = {}) {
       return redoStack.length > 0;
     },
 
-    update(fn, { group } = {}) {
-      record(group);
+    update(fn, { group, gesture } = {}) {
+      record(group, gesture);
       fn(store.get());
       revalidate();
       emit('diagram');
     },
 
-    updateProject(fn, { group } = {}) {
-      record(group);
+    updateProject(fn, { group, gesture } = {}) {
+      record(group, gesture);
       const before = store.project.activeTabId;
       fn(store.project);
       const changedTab = store.project.activeTabId !== before;

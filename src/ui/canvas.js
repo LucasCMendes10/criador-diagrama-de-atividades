@@ -241,7 +241,7 @@ export function createCanvas(svg, store) {
       const node = getNode(store.get(), drag.id);
       if (node && (node.x !== x || node.y !== y)) {
         drag.moved = true;
-        store.update(() => { node.x = x; node.y = y; }, { group: `move:${node.id}` });
+        store.update(() => { node.x = x; node.y = y; }, { group: `move:${node.id}`, gesture: true });
       }
     } else {
       const dx = ev.clientX - drag.sx;
@@ -277,7 +277,7 @@ export function createCanvas(svg, store) {
   }, { passive: false });
 
   document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
+    if (ev.key !== 'Delete') return; // Backspace não apaga: é fácil apertar sem querer
     if (ev.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (store.mode !== 'edit') return;
     const { nodeId, edgeId } = store.selection;
@@ -366,7 +366,7 @@ export function createCanvas(svg, store) {
     if (reason === 'project') {
       for (const id of views.keys()) if (!store.project.tabs.some((t) => t.id === id)) views.delete(id);
     }
-    if (reason === 'tab' || reason === 'replace') {
+    if (reason === 'tab' || reason === 'replace' || reason === 'history') {
       highlights.clear();
       view = viewFor(store.project.activeTabId);
       applyView();
