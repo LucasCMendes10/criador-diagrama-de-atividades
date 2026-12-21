@@ -127,9 +127,62 @@ function projectHtml(template, project) {
   return new Blob([embedProjectJson(template, serializeProject(project))], { type: 'text/html' });
 }
 
-export function saveProject(store, template) {
-  download('projeto.html', projectHtml(template, store.project));
-  showToast('Projeto salvo: abra o arquivo para continuar editando e executando');
+// ---- Salvar no mesmo arquivo (File System Access API: Chrome/Edge) ----
+
+const PICKER_TYPES = [{ description: 'Projeto de diagrama de atividades', accept: { 'text/html': ['.html'] } }];
+const isAbort = (err) => err?.name === 'AbortError';
+
+async function canWrite(handle) {
+  if (!handle.queryPermission) return true;
+  if ((await handle.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+  return (await handle.requestPermission({ mode: 'readwrite' })) === 'granted';
+}
+
+// Grava no arquivo aberto. Sem arquivo, pergunta onde salvar (uma vez); sem o recurso
+// no navegador, baixa um arquivo novo.
+export async function saveProject(store, template) {
+  const html = embedProjectJson(template, serializeProject(store.project));
+  let handle = store.fileHandle;
+  if (!handle && !window.showSaveFilePicker) {
+    download('projeto.html', new Blob([html], { type: 'text/html' }));
+    showToast('Este navegador não permite gravar no mesmo arquivo; o projeto foi baixado como um arquivo novo');
+    return;
+  }
+  try {
+    if (!handle) handle = await window.showSaveFilePicker({ suggestedName: 'projeto.html', types: PICKER_TYPES });
+    if (!(await canWrite(handle))) {
+      store.setFileHandle(null);
+      showToast('Sem permissão para gravar no arquivo; use Salvar de novo para escolher outro');
+      return;
+    }
+    const writable = await handle.createWritable();
+    await writable.write(html);
+    await writable.close();
+    store.setFileHandle(handle);
+    showToast(`Salvo em ${handle.name}`);
+  } catch (err) {
+    if (isAbort(err)) return;
+    showToast(`Não foi possível salvar: ${err.message}`);
+  }
+}
+
+// Abre pela janela do navegador, guardando o arquivo para os próximos "Salvar".
+async function openProjectWithPicker(store, fallbackInput) {
+  if (!window.showOpenFilePicker) { fallbackInput.click(); return; }
+  let handle;
+  try {
+    [handle] = await window.showOpenFilePicker({ types: PICKER_TYPES });
+  } catch (err) {
+    if (!isAbort(err)) showToast(NOT_A_PROJECT_FILE);
+    return;
+  }
+  try {
+    const project = readProjectFromHtml(await (await handle.getFile()).text());
+    store.replace(project, { fileHandle: handle });
+    showToast('Projeto aberto');
+  } catch {
+    showToast(NOT_A_PROJECT_FILE);
+  }
 }
 
 function pngBlob({ svg, width, height }) {
@@ -236,7 +289,7 @@ function readFileProject(file) {
 
 export function openProjectFile(file, store) {
   readFileProject(file)
-    .then((project) => { store.replace(project); showToast('Projeto aberto'); })
+    .then((project) => { store.replace(project, { fileHandle: null }); showToast('Projeto aberto'); })
     .catch(() => showToast(NOT_A_PROJECT_FILE));
 }
 
@@ -266,9 +319,9 @@ export function installFileActions(container, { store, canvas, template, newProj
   const bringInput = container.querySelector('#file-bring-input');
 
   confirmingButton(container.querySelector('#file-new'), 'Novo projeto', 'Clique de novo para apagar o atual',
-    () => { if (editing()) store.replace(newProject()); });
+    () => { if (editing()) store.replace(newProject(), { fileHandle: null }); });
   confirmingButton(container.querySelector('#file-open'), 'Abrir projeto', 'Clique de novo para substituir o atual',
-    () => { if (editing()) openInput.click(); });
+    () => { if (editing()) openProjectWithPicker(store, openInput); });
   container.querySelector('#file-bring').addEventListener('click', () => { if (editing()) bringInput.click(); });
   openInput.addEventListener('change', () => {
     if (openInput.files[0]) openProjectFile(openInput.files[0], store);
