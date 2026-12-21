@@ -99,7 +99,64 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Área de trabalho */
 .workspace { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
 
-.board-wrap { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.board-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+.board-wrap { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+
+/* Barra de abas de diagramas */
+.sheet-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--rule);
+  background: #fff;
+  overflow-x: auto;
+}
+
+.sheet-tab, .sheet-tab-more, .sheet-tab-add {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  padding: 5px 12px;
+  cursor: pointer;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sheet-tab:hover:not(:disabled), .sheet-tab-more:hover:not(:disabled), .sheet-tab-add:hover:not(:disabled) { background: #eef2f4; }
+
+.sheet-tab.active { color: var(--ink); font-weight: 600; border-color: var(--rule); background: var(--panel); }
+
+.sheet-tab:disabled, .sheet-tab-more:disabled, .sheet-tab-add:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.sheet-tab-more { padding: 5px 8px; }
+
+.sheet-tab-add { font-weight: 700; font-size: 16px; padding: 2px 10px; }
+
+.sheet-tab-input { padding: 4px 8px; border: 1px solid var(--ink); border-radius: 6px; width: 160px; }
+
+.sheet-tab-menu {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.sheet-tab-menu button { text-align: left; padding: 7px 10px; border: 0; background: none; border-radius: 5px; cursor: pointer; }
+
+.sheet-tab-menu button:hover:not(:disabled) { background: #eef2f4; }
+
+.sheet-tab-menu button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.sheet-tab-menu .danger { color: var(--error); }
 
 .board {
   display: block;

@@ -24,6 +24,7 @@ const ORDER = [
   'ui/inspector.js',
   'ui/runner.js',
   'ui/scenarios-panel.js',
+  'ui/tabs-bar.js',
   'ui/export.js',
   'ui/app.js',
 ];

@@ -7,6 +7,7 @@ import { createInspector } from './inspector.js';
 import { installConnect } from './connect.js';
 import { createRunner } from './runner.js';
 import { createScenariosPanel } from './scenarios-panel.js';
+import { createTabsBar } from './tabs-bar.js';
 import { loadInitialDiagram, installAutosave, installFileActions } from './export.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
@@ -58,6 +59,7 @@ function main() {
   createInspector(document.getElementById('panel-element'), store);
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
+  createTabsBar(document.getElementById('sheet-tabs'), store);
   installFileActions(document.getElementById('file-actions'), {
     store, canvas, template: PAGE_TEMPLATE, newDiagram: createProject,
   });

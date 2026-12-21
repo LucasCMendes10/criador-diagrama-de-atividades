@@ -29,12 +29,15 @@
     <div class="file-actions" id="file-actions"></div>
   </header>
   <main class="workspace">
+    <div class="board-col">
     <section class="board-wrap" aria-label="Diagrama">
       <svg id="board" class="board" tabindex="0" role="application" aria-label="Área de desenho do diagrama"></svg>
       <div class="board-help" id="board-help">Arraste para mover. Puxe a alça de um elemento até outro para ligar.</div>
       <div class="issues-summary" id="issues-summary" aria-live="polite"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </section>
+    <nav class="sheet-tabs" id="sheet-tabs" role="tablist" aria-label="Abas de diagramas"></nav>
+    </div>
     <aside class="side">
       <nav class="tabs" role="tablist" aria-label="Painéis">
         <button type="button" role="tab" class="tab" data-tab="element" aria-selected="true">Elemento</button>
