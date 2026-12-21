@@ -85,6 +85,16 @@ function arrowDefs() {
   return defs;
 }
 
+// Lista de fontes que visualizadores de imagem entendem: sem aspas e sem nomes que só
+// navegadores conhecem (system-ui, ui-monospace…).
+function portableFontFamily(value) {
+  const browserOnly = ['system-ui', 'ui-monospace', 'ui-sans-serif', '-apple-system', 'blinkmacsystemfont'];
+  return value.split(',')
+    .map((f) => f.trim().replace(/^["']|["']$/g, ''))
+    .filter((f) => f && !browserOnly.includes(f.toLowerCase()))
+    .join(', ');
+}
+
 export function createCanvas(svg, store) {
   svg.innerHTML = '';
   const defs = arrowDefs();
@@ -261,7 +271,9 @@ export function createCanvas(svg, store) {
   }
 
   // SVG avulso de uma aba qualquer (para PNG/SVG), montado a partir dos dados.
-  function renderTabSvg(tab, settings, { theme = 'board' } = {}) {
+  // As cores, linhas e fontes são gravadas em cada forma (sem CSS nem variáveis), para o
+  // arquivo ficar igual à tela em qualquer visualizador de imagem.
+  function renderTabSvg(tab, settings) {
     const routes = computeRoutes(tab);
     const pad = 40;
     let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
@@ -279,28 +291,48 @@ export function createCanvas(svg, store) {
     const width = maxX - minX + pad * 2;
     const height = maxY - minY + pad * 2;
     const root = svgEl('svg', {
-      xmlns: SVG_NS, viewBox: `${minX - pad} ${minY - pad} ${width} ${height}`, width, height,
-      class: theme === 'paper' ? 'paper' : 'export',
+      xmlns: SVG_NS, viewBox: `${minX - pad} ${minY - pad} ${width} ${height}`, width, height, class: 'export',
     });
-    root.append(svgEl('style', {}, document.querySelector('style').textContent), arrowDefs());
+    root.append(arrowDefs());
     root.append(svgEl('rect', {
-      x: minX - pad, y: minY - pad, width, height,
-      fill: theme === 'paper' ? '#ffffff' : getComputedStyle(svg).backgroundColor,
+      x: minX - pad, y: minY - pad, width, height, fill: getComputedStyle(svg).backgroundColor,
     }));
     for (const edge of tab.edges) {
       const route = routes.get(edge.id);
-      if (route) root.append(renderEdgeShape(edge, route, settings.showArrows));
+      if (!route) continue;
+      const g = renderEdgeShape(edge, route, settings.showArrows);
+      g.querySelectorAll('.hit').forEach((el) => el.remove());
+      root.append(g);
     }
     for (const node of tab.nodes) {
       const g = renderNodeShape(node);
-      g.querySelectorAll('.handle, title').forEach((el) => el.remove());
+      g.querySelectorAll('.handle, .handle-hit, title').forEach((el) => el.remove());
       root.append(g);
     }
-    return { svg: new XMLSerializer().serializeToString(root), width, height };
-  }
 
-  function toSvgString(opts) {
-    return renderTabSvg(store.get(), store.settings, opts);
+    // Monta fora da tela para o navegador calcular os estilos, grava-os e tira as classes.
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:absolute;left:-100000px;top:0;width:0;height:0;overflow:hidden';
+    holder.append(root);
+    document.body.append(holder);
+    const shapeProps = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity'];
+    const textProps = ['font-family', 'font-size', 'font-weight', 'font-style'];
+    for (const el of root.querySelectorAll('rect, circle, polygon, polyline, path, text')) {
+      const cs = getComputedStyle(el);
+      for (const prop of shapeProps) {
+        const value = cs.getPropertyValue(prop);
+        if (value && value !== 'normal') el.setAttribute(prop, value);
+      }
+      if (el.tagName === 'text') {
+        for (const prop of textProps) el.setAttribute(prop, cs.getPropertyValue(prop));
+        el.setAttribute('font-family', portableFontFamily(cs.getPropertyValue('font-family')));
+      }
+      if (el.tagName === 'polyline') el.setAttribute('fill', 'none');
+    }
+    holder.remove();
+    root.querySelectorAll('[class]').forEach((el) => el.removeAttribute('class'));
+    root.removeAttribute('class');
+    return { svg: new XMLSerializer().serializeToString(root), width, height };
   }
 
   store.subscribe((reason) => {
@@ -320,6 +352,6 @@ export function createCanvas(svg, store) {
 
   return {
     svg, ballLayer, overlayLayer, render, highlight, clearHighlights, nodeElement,
-    toBoard, toScreen, centerOfView, toSvgString, renderTabSvg, routeOf,
+    toBoard, toScreen, centerOfView, renderTabSvg, routeOf,
   };
 }

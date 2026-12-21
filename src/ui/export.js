@@ -163,7 +163,7 @@ export async function exportTabs(store, template, canvas, tabIds, format) {
   }
   try {
     for (const tab of tabs) {
-      const drawing = canvas.renderTabSvg(tab, store.settings, { theme: 'board' });
+      const drawing = canvas.renderTabSvg(tab, store.settings);
       const blob = format === 'svg'
         ? new Blob([drawing.svg], { type: 'image/svg+xml' })
         : await pngBlob(drawing);
