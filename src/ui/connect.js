@@ -149,7 +149,9 @@ export function installConnect(canvas, store) {
   });
 
   // O quadro é redesenhado a cada mudança: reaplica o destaque da origem.
-  store.subscribe(() => {
+  store.subscribe((reason) => {
+    // Trocar de aba ou de projeto cancela uma ligação em andamento (os ids se repetem entre abas).
+    if (reason === 'tab' || reason === 'replace') { cancel(); closeMenu(); }
     if (pending) {
       markSource(true);
       if (!pending.ghost.isConnected) overlayLayer.append(pending.ghost);
