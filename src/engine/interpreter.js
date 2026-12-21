@@ -99,7 +99,7 @@ class Run {
 
   executeAction(node, visit) {
     const action = parseAction(node.verb, node.text);
-    if (action.verb === 'recebe') {
+    if (action.verb === 'receber') {
       const given = this.inputs[action.variable];
       const raw = typeof given === 'number' ? String(given) : given;
       if (typeof raw === 'string' && raw.trim() !== '') {
@@ -114,7 +114,7 @@ class Run {
       return { type: 'ask', nodeId: node.id, viaEdgeId: visit.viaEdgeId, variable: action.variable };
     }
     const value = evaluate(action.expr, this.env);
-    if (action.verb === 'calcula') {
+    if (action.verb === 'calcular') {
       this.env.set(action.variable, value);
       return { ...visit, assigned: { name: action.variable, value } };
     }

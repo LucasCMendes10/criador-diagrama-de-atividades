@@ -78,7 +78,7 @@ function checkTexts(d, issues) {
 
   const byName = new Map();
   for (const node of d.nodes) {
-    if (node.type !== 'action' || node.verb !== 'recebe') continue;
+    if (node.type !== 'action' || node.verb !== 'receber') continue;
     for (const name of nodeDefs(node)) {
       if (!byName.has(name)) byName.set(name, []);
       byName.get(name).push(node.id);
@@ -87,7 +87,7 @@ function checkTexts(d, issues) {
   for (const [name, ids] of byName) {
     if (ids.length < 2) continue;
     for (const id of ids) {
-      issues.push(issueError('DUPLICATE_RECEBE',
+      issues.push(issueError('DUPLICATE_RECEBER',
         `A variável ${name} já é recebida em outro retângulo; use um nome diferente`, id));
     }
   }

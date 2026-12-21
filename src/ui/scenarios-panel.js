@@ -1,5 +1,5 @@
 import { runScenario } from '../engine/scenarios.js';
-import { recebeVariables } from '../engine/analysis.js';
+import { receberVariables } from '../engine/analysis.js';
 import { validate, hasErrors } from '../engine/validator.js';
 import { addScenario, updateScenario, removeScenario } from '../model/diagram.js';
 import { inputProblem } from '../lang/values.js';
@@ -93,7 +93,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
     const d = store.get();
     const existing = editing === 'new' ? null : d.scenarios.find((s) => s.id === editing);
     const s = existing ?? { name: '', inputs: {}, expectedOutputs: [], expectedEnd: '', hideExpected: false };
-    const vars = recebeVariables(d);
+    const vars = receberVariables(d);
     const ends = endNames();
     el.innerHTML = `
       <h2>${existing ? 'Editar cenário' : 'Novo cenário'}</h2>
@@ -107,11 +107,11 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
           <div class="field">
             <label for="sc-in-${esc(v)}">${esc(v)}</label>
             <input type="text" class="code-input" id="sc-in-${esc(v)}" data-var="${esc(v)}" value="${esc(s.inputs?.[v] ?? '')}" autocomplete="off" spellcheck="false">
-          </div>`).join('') : '<p class="hint">O diagrama não tem nenhum recebe.</p>'}
+          </div>`).join('') : '<p class="hint">O diagrama não tem nenhum receber.</p>'}
         <div class="field">
           <label for="sc-expected">Saída esperada (uma por linha, na ordem)</label>
           <textarea id="sc-expected" class="code-input" spellcheck="false">${esc(s.expectedOutputs.join('\n'))}</textarea>
-          <span class="hint">O que cada exibe deve mostrar. Obrigatório.</span>
+          <span class="hint">O que cada exibir deve mostrar. Obrigatório.</span>
         </div>
         <div class="field">
           <label for="sc-end">Deve terminar em</label>

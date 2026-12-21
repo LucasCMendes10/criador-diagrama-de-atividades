@@ -1,5 +1,5 @@
 import { createRun } from '../engine/interpreter.js';
-import { recebeVariables } from '../engine/analysis.js';
+import { receberVariables } from '../engine/analysis.js';
 import { validate, hasErrors } from '../engine/validator.js';
 import { formatValue, inputProblem } from '../lang/values.js';
 import { getNode } from '../model/diagram.js';
@@ -63,12 +63,12 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
   });
 
   function renderForm() {
-    const names = recebeVariables(store.get());
+    const names = receberVariables(store.get());
     const show = store.get().settings.useForm;
     useForm.checked = show;
     formHint.textContent = show
-      ? (names.length ? 'Campo vazio: a bolinha pergunta o valor quando chegar no recebe.' : 'O diagrama ainda não tem nenhum recebe.')
-      : 'A bolinha vai parar em cada recebe e pedir o valor.';
+      ? (names.length ? 'Campo vazio: a bolinha pergunta o valor quando chegar no receber.' : 'O diagrama ainda não tem nenhum receber.')
+      : 'A bolinha vai parar em cada receber e pedir o valor.';
     if (!show) { formBox.replaceChildren(); return; }
     const focused = document.activeElement?.dataset?.var;
     formBox.innerHTML = names.map((name) => `

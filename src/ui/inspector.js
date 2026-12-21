@@ -1,9 +1,9 @@
 import { getNode, updateNode, removeNode, removeEdge } from '../model/diagram.js';
 
 const VERB_HELP = {
-  recebe: { placeholder: 'idade', hint: 'Nome da variável que vai guardar o valor digitado. Sem acento e sem começar com número.' },
-  calcula: { placeholder: 'media = (nota1 + nota2) / 2', hint: 'NOME = conta. Operadores: + - * / % e parênteses. Decimais com ponto: 0.5' },
-  exibe: { placeholder: '"Olá, " + nome', hint: 'Texto entre aspas, variável ou conta. Use + para juntar textos.' },
+  receber: { placeholder: 'idade', hint: 'Nome da variável que vai guardar o valor digitado. Sem acento e sem começar com número.' },
+  calcular: { placeholder: 'media = (nota1 + nota2) / 2', hint: 'NOME = conta. Operadores: + - * / % e parênteses. Decimais com ponto: 0.5' },
+  exibir: { placeholder: '"Olá, " + nome', hint: 'Texto entre aspas, variável ou conta. Use + para juntar textos.' },
 };
 
 function html(strings, ...values) {
@@ -16,9 +16,9 @@ const LANGUAGE_GUIDE = `
   <h2>Nenhum elemento selecionado</h2>
   <p class="hint">Use a barra de cima para adicionar elementos e clique em um deles para editar.</p>
   <h3>Ações (retângulo)</h3>
-  <p><code>recebe idade</code> guarda o valor digitado.<br>
-  <code>calcula media = (n1 + n2) / 2</code> faz uma conta.<br>
-  <code>exibe "Olá " + nome</code> mostra um resultado.</p>
+  <p><code>receber idade</code> guarda o valor digitado.<br>
+  <code>calcular media = (n1 + n2) / 2</code> faz uma conta.<br>
+  <code>exibir "Olá " + nome</code> mostra um resultado.</p>
   <h3>Condições (losango)</h3>
   <p><code>=</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code>
   e para juntar: <code>idade &lt; 18 e responsavel &gt;= 1</code>, <code>a &gt; 1 ou b &gt; 1</code>.</p>
@@ -55,9 +55,9 @@ export function createInspector(el, store) {
           <label for="insp-verb">O que este passo faz</label>
           <select id="insp-verb" ${disabled}>
             <option value="">Escolha…</option>
-            <option value="recebe">recebe (pede um valor)</option>
-            <option value="calcula">calcula (faz uma conta)</option>
-            <option value="exibe">exibe (mostra um resultado)</option>
+            <option value="receber">receber (pede um valor)</option>
+            <option value="calcular">calcular (faz uma conta)</option>
+            <option value="exibir">exibir (mostra um resultado)</option>
           </select>
         </div>
         <div class="field">

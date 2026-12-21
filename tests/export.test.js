@@ -12,7 +12,7 @@ const extract = (html) => {
 };
 
 test('embute o JSON escapando </script> do texto do aluno', () => {
-  const data = { version: 1, nodes: [{ id: 'n1', type: 'action', verb: 'exibe', text: '"</script><b>"' }] };
+  const data = { version: 1, nodes: [{ id: 'n1', type: 'action', verb: 'exibir', text: '"</script><b>"' }] };
   const html = embedDiagramJson(TEMPLATE, JSON.stringify(data));
   assert.equal(html.match(/id="diagram-data"/g).length, 1);
   assert.ok(!html.includes('</script><b>'));

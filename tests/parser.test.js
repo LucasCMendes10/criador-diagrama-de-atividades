@@ -47,12 +47,12 @@ test('expressão: vírgula decimal dá erro com dica de usar ponto', () => {
 
 test('nomes: acento é recusado com explicação', () => {
   parseErr(() => parseExpression('média + 1'), 'sem acento');
-  parseErr(() => parseAction('recebe', 'situação'), 'sem acento');
+  parseErr(() => parseAction('receber', 'situação'), 'sem acento');
 });
 
 test('nomes: não podem começar com número', () => {
-  parseErr(() => parseAction('recebe', '1nota'), 'não pode começar com número');
-  assert.deepEqual(parseAction('recebe', 'nota_1'), { verb: 'recebe', variable: 'nota_1' });
+  parseErr(() => parseAction('receber', '1nota'), 'não pode começar com número');
+  assert.deepEqual(parseAction('receber', 'nota_1'), { verb: 'receber', variable: 'nota_1' });
 });
 
 test('isValidVariableName', () => {
@@ -118,29 +118,29 @@ test('condição: precisa ser comparação', () => {
   parseErr(() => parseCondition('a < 1 e'));
 });
 
-test('ação recebe', () => {
-  assert.deepEqual(parseAction('recebe', ' idade '), { verb: 'recebe', variable: 'idade' });
-  parseErr(() => parseAction('recebe', 'e'));
-  parseErr(() => parseAction('recebe', ''));
-  parseErr(() => parseAction('recebe', 'a b'));
+test('ação receber', () => {
+  assert.deepEqual(parseAction('receber', ' idade '), { verb: 'receber', variable: 'idade' });
+  parseErr(() => parseAction('receber', 'e'));
+  parseErr(() => parseAction('receber', ''));
+  parseErr(() => parseAction('receber', 'a b'));
 });
 
-test('ação calcula', () => {
-  const a = parseAction('calcula', 'media = (n1 + n2) / 2');
-  assert.equal(a.verb, 'calcula');
+test('ação calcular', () => {
+  const a = parseAction('calcular', 'media = (n1 + n2) / 2');
+  assert.equal(a.verb, 'calcular');
   assert.equal(a.variable, 'media');
   assert.equal(a.expr.op, '/');
-  parseErr(() => parseAction('calcula', 'n1 * 2'), 'resultado não guardado');
-  parseErr(() => parseAction('calcula', 'ou = 1'));
-  parseErr(() => parseAction('calcula', 'x == 1'), 'resultado não guardado');
-  parseErr(() => parseAction('calcula', 'x = '));
+  parseErr(() => parseAction('calcular', 'n1 * 2'), 'resultado não guardado');
+  parseErr(() => parseAction('calcular', 'ou = 1'));
+  parseErr(() => parseAction('calcular', 'x == 1'), 'resultado não guardado');
+  parseErr(() => parseAction('calcular', 'x = '));
 });
 
-test('ação exibe', () => {
-  const a = parseAction('exibe', '"Total: " + total');
-  assert.equal(a.verb, 'exibe');
+test('ação exibir', () => {
+  const a = parseAction('exibir', '"Total: " + total');
+  assert.equal(a.verb, 'exibir');
   assert.equal(a.expr.op, '+');
-  parseErr(() => parseAction('exibe', ''));
+  parseErr(() => parseAction('exibir', ''));
 });
 
 test('verbo desconhecido', () => {
@@ -150,4 +150,14 @@ test('verbo desconhecido', () => {
 test('collectVariables', () => {
   assert.deepEqual(collectVariables(parseCondition('a < b e c = "x"')), new Set(['a', 'b', 'c']));
   assert.deepEqual(collectVariables(parseExpression('-(x + 1) * y')), new Set(['x', 'y']));
+});
+
+test('verbos antigos (não infinitivo) são recusados', () => {
+  parseErr(() => parseAction('recebe', 'x'), 'Ação desconhecida');
+  parseErr(() => parseAction('calcula', 'x = 1'), 'Ação desconhecida');
+  parseErr(() => parseAction('exibe', '"a"'), 'Ação desconhecida');
+});
+
+test('verbo vazio lista os verbos no infinitivo', () => {
+  parseErr(() => parseAction('', 'x'), 'receber, calcular ou exibir');
 });

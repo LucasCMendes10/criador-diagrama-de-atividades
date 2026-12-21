@@ -17,7 +17,7 @@ function truncate(text, max) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-const VERB_HINT = { recebe: 'recebe', calcula: 'calcula', exibe: 'exibe' };
+const VERB_HINT = { receber: 'receber', calcular: 'calcular', exibir: 'exibir' };
 
 // Posição da alça de ligação (lado direito da forma).
 export function handlePosition(node) {

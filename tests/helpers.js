@@ -18,9 +18,9 @@ export function build({ nodes, edges = [] }) {
 
 export const start = () => ({ type: 'start' });
 export const end = (name = '') => ({ type: 'end', name });
-export const recebe = (text) => ({ type: 'action', verb: 'recebe', text });
-export const calcula = (text) => ({ type: 'action', verb: 'calcula', text });
-export const exibe = (text) => ({ type: 'action', verb: 'exibe', text });
+export const receber = (text) => ({ type: 'action', verb: 'receber', text });
+export const calcular = (text) => ({ type: 'action', verb: 'calcular', text });
+export const exibir = (text) => ({ type: 'action', verb: 'exibir', text });
 export const decision = (condition) => ({ type: 'decision', condition });
 
 // Diagrama "maior ou menor de idade".
@@ -34,10 +34,10 @@ export function idadeDiagram({ withFalse = true } = {}) {
   return build({
     nodes: {
       s: start(),
-      r: recebe('idade'),
+      r: receber('idade'),
       d: decision('idade < 18'),
-      menor: exibe('"menor"'),
-      maior: exibe('"maior"'),
+      menor: exibir('"menor"'),
+      maior: exibir('"maior"'),
       fimMenor: end('Menor'),
       fimMaior: end('Maior'),
     },
@@ -45,18 +45,18 @@ export function idadeDiagram({ withFalse = true } = {}) {
   });
 }
 
-// Contador: c = 0; enquanto c <= 10: c = c + 1; exibe c.
+// Contador: c = 0; enquanto c <= 10: c = c + 1; exibir c.
 export function contadorDiagram({ increment = true, loopBackToInit = false } = {}) {
   const nodes = {
     s: start(),
-    init: calcula('c = 0'),
+    init: calcular('c = 0'),
     d: decision('c <= 10'),
-    show: exibe('c'),
+    show: exibir('c'),
     fim: end('Fim'),
   };
   const edges = [['s', 'init'], ['init', 'd'], ['d', 'fim', 'false']];
   if (increment) {
-    nodes.inc = calcula('c = c + 1');
+    nodes.inc = calcular('c = c + 1');
     edges.push(['d', 'inc', 'true'], ['inc', 'show']);
   } else {
     edges.push(['d', 'show', 'true']);

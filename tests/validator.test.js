@@ -1,30 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validate, hasErrors } from '../src/engine/validator.js';
-import { nodeDefs, nodeUses, recebeVariables } from '../src/engine/analysis.js';
+import { nodeDefs, nodeUses, receberVariables } from '../src/engine/analysis.js';
 import {
-  build, start, end, recebe, calcula, exibe, decision, idadeDiagram, contadorDiagram,
+  build, start, end, receber, calcular, exibir, decision, idadeDiagram, contadorDiagram,
 } from './helpers.js';
 
 const codes = (issues) => issues.map((i) => `${i.code}${i.nodeId ? `@${i.nodeId}` : ''}`).sort();
 
 test('análise: defs e uses por nó', () => {
-  assert.deepEqual(nodeDefs(recebe('idade')), ['idade']);
-  assert.deepEqual(nodeDefs(calcula('m = a + b')), ['m']);
-  assert.deepEqual(nodeDefs(exibe('m')), []);
-  assert.deepEqual(nodeDefs(calcula('a * 2')), []);
-  assert.deepEqual(nodeUses(calcula('m = a + b')).sort(), ['a', 'b']);
-  assert.deepEqual(nodeUses(exibe('"x" + m')), ['m']);
+  assert.deepEqual(nodeDefs(receber('idade')), ['idade']);
+  assert.deepEqual(nodeDefs(calcular('m = a + b')), ['m']);
+  assert.deepEqual(nodeDefs(exibir('m')), []);
+  assert.deepEqual(nodeDefs(calcular('a * 2')), []);
+  assert.deepEqual(nodeUses(calcular('m = a + b')).sort(), ['a', 'b']);
+  assert.deepEqual(nodeUses(exibir('"x" + m')), ['m']);
   assert.deepEqual(nodeUses(decision('a < b e c = 1')).sort(), ['a', 'b', 'c']);
-  assert.deepEqual(nodeUses(recebe('idade')), []);
+  assert.deepEqual(nodeUses(receber('idade')), []);
   assert.deepEqual(nodeUses(start()), []);
 });
 
-test('análise: recebeVariables na ordem, sem repetição, só válidos', () => {
+test('análise: receberVariables na ordem, sem repetição, só válidos', () => {
   const d = build({
-    nodes: { a: recebe('nome'), b: recebe('idade'), c: recebe('nome'), x: recebe('má') },
+    nodes: { a: receber('nome'), b: receber('idade'), c: receber('nome'), x: receber('má') },
   });
-  assert.deepEqual(recebeVariables(d), ['nome', 'idade']);
+  assert.deepEqual(receberVariables(d), ['nome', 'idade']);
 });
 
 test('diagrama válido não tem problemas', () => {
@@ -32,26 +32,26 @@ test('diagrama válido não tem problemas', () => {
 });
 
 test('entrada e saída obrigatórias', () => {
-  const semStart = build({ nodes: { a: exibe('"x"'), f: end() }, edges: [['a', 'f']] });
+  const semStart = build({ nodes: { a: exibir('"x"'), f: end() }, edges: [['a', 'f']] });
   assert.ok(codes(validate(semStart)).includes('NO_START'));
   const doisStarts = build({
-    nodes: { s1: start(), s2: start(), a: exibe('"x"'), f: end() },
+    nodes: { s1: start(), s2: start(), a: exibir('"x"'), f: end() },
     edges: [['s1', 'a'], ['s2', 'a'], ['a', 'f']],
   });
   assert.deepEqual(codes(validate(doisStarts)), ['MULTIPLE_START@s1', 'MULTIPLE_START@s2']);
-  const semEnd = build({ nodes: { s: start(), a: exibe('"x"') }, edges: [['s', 'a']] });
+  const semEnd = build({ nodes: { s: start(), a: exibir('"x"') }, edges: [['s', 'a']] });
   assert.ok(codes(validate(semEnd)).includes('NO_END'));
 });
 
 test('elemento solto', () => {
   const d = idadeDiagram();
-  d.nodes.push({ id: 'solto', type: 'action', verb: 'exibe', text: '"oi"', x: 0, y: 0 });
+  d.nodes.push({ id: 'solto', type: 'action', verb: 'exibir', text: '"oi"', x: 0, y: 0 });
   assert.deepEqual(codes(validate(d)), ['ISOLATED@solto']);
 });
 
 test('texto inválido nas ações e condições', () => {
   const d = idadeDiagram();
-  d.nodes.find((n) => n.id === 'menor').verb = 'calcula';
+  d.nodes.find((n) => n.id === 'menor').verb = 'calcular';
   d.nodes.find((n) => n.id === 'menor').text = 'idade * 2';
   const issues = validate(d);
   const issue = issues.find((i) => i.code === 'INVALID_TEXT');
@@ -69,7 +69,7 @@ test('texto inválido nas ações e condições', () => {
 
 test('ação sem saída e losango sem saída são erros', () => {
   const d = build({
-    nodes: { s: start(), a: exibe('"x"'), f: end() },
+    nodes: { s: start(), a: exibir('"x"'), f: end() },
     edges: [['s', 'a']],
   });
   d.nodes.push({ id: 'g', type: 'end', x: 0, y: 0 });
@@ -77,7 +77,7 @@ test('ação sem saída e losango sem saída são erros', () => {
   assert.ok(issues.includes('ACTION_NO_EXIT@a'));
 
   const semSaidas = build({
-    nodes: { s: start(), r: recebe('x'), d: decision('x > 1'), f: end() },
+    nodes: { s: start(), r: receber('x'), d: decision('x > 1'), f: end() },
     edges: [['s', 'r'], ['r', 'd']],
   });
   assert.ok(codes(validate(semSaidas)).includes('DECISION_NO_EXIT@d'));
@@ -97,7 +97,7 @@ test('losango com uma saída só é aviso, não bloqueia', () => {
 test('ciclo sem saída é erro NO_PATH_TO_END', () => {
   const d = build({
     nodes: {
-      s: start(), a: calcula('x = 1'), b: decision('x > 0'), f: end(), z: exibe('"nunca"'),
+      s: start(), a: calcular('x = 1'), b: decision('x > 0'), f: end(), z: exibir('"nunca"'),
     },
     edges: [['s', 'a'], ['a', 'b'], ['b', 'a', 'true'], ['z', 'f']],
   });
@@ -106,19 +106,19 @@ test('ciclo sem saída é erro NO_PATH_TO_END', () => {
   assert.ok(issues.includes('NO_PATH_TO_END@b'));
 });
 
-test('recebe duplicado', () => {
+test('receber duplicado', () => {
   const d = build({
-    nodes: { s: start(), r1: recebe('idade'), r2: recebe('idade'), f: end() },
+    nodes: { s: start(), r1: receber('idade'), r2: receber('idade'), f: end() },
     edges: [['s', 'r1'], ['r1', 'r2'], ['r2', 'f']],
   });
   const issues = codes(validate(d));
-  assert.ok(issues.includes('DUPLICATE_RECEBE@r1'));
-  assert.ok(issues.includes('DUPLICATE_RECEBE@r2'));
+  assert.ok(issues.includes('DUPLICATE_RECEBER@r1'));
+  assert.ok(issues.includes('DUPLICATE_RECEBER@r2'));
 });
 
 test('variável nunca definida é erro', () => {
   const d = build({
-    nodes: { s: start(), a: exibe('total'), f: end() },
+    nodes: { s: start(), a: exibir('total'), f: end() },
     edges: [['s', 'a'], ['a', 'f']],
   });
   const issue = validate(d).find((i) => i.code === 'UNDEFINED_VARIABLE');
@@ -130,8 +130,8 @@ test('variável nunca definida é erro', () => {
 test('variável definida só em um ramo é aviso', () => {
   const d = build({
     nodes: {
-      s: start(), r: recebe('x'), d: decision('x > 1'),
-      def: calcula('total = x * 2'), out: exibe('total'), f: end(),
+      s: start(), r: receber('x'), d: decision('x > 1'),
+      def: calcular('total = x * 2'), out: exibir('total'), f: end(),
     },
     edges: [['s', 'r'], ['r', 'd'], ['d', 'def', 'true'], ['d', 'out', 'false'], ['def', 'out'], ['out', 'f']],
   });
@@ -140,9 +140,9 @@ test('variável definida só em um ramo é aviso', () => {
   assert.equal(issues[0].severity, 'warning');
 });
 
-test('calcula que usa a própria variável antes de criá-la é erro', () => {
+test('calcular que usa a própria variável antes de criá-la é erro', () => {
   const d = build({
-    nodes: { s: start(), a: calcula('c = c + 1'), f: end() },
+    nodes: { s: start(), a: calcular('c = c + 1'), f: end() },
     edges: [['s', 'a'], ['a', 'f']],
   });
   assert.ok(codes(validate(d)).includes('UNDEFINED_VARIABLE@a'));
@@ -166,9 +166,9 @@ test('hasErrors', () => {
 test('se dentro de laço não ganha aviso de laço', () => {
   const d = build({
     nodes: {
-      s: start(), r: recebe('n'), init: calcula('i = 0'),
+      s: start(), r: receber('n'), init: calcular('i = 0'),
       loop: decision('i < 3'), inner: decision('n > 5'),
-      big: exibe('"grande"'), small: exibe('"pequeno"'), inc: calcula('i = i + 1'), f: end(),
+      big: exibir('"grande"'), small: exibir('"pequeno"'), inc: calcular('i = i + 1'), f: end(),
     },
     edges: [['s', 'r'], ['r', 'init'], ['init', 'loop'], ['loop', 'inner', 'true'], ['loop', 'f', 'false'],
       ['inner', 'big', 'true'], ['inner', 'small', 'false'], ['big', 'inc'], ['small', 'inc'], ['inc', 'loop']],

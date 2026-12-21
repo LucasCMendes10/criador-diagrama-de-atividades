@@ -9,10 +9,10 @@ import {
 function setup() {
   const d = createDiagram();
   const start = addNode(d, 'start', { x: 0, y: 0 });
-  const action = addNode(d, 'action', { x: 0, y: 100, verb: 'recebe', text: 'idade' });
+  const action = addNode(d, 'action', { x: 0, y: 100, verb: 'receber', text: 'idade' });
   const decision = addNode(d, 'decision', { x: 0, y: 200, condition: 'idade < 18' });
   const end = addNode(d, 'end', { x: 0, y: 300, name: 'Fim' });
-  const other = addNode(d, 'action', { x: 200, y: 200, verb: 'exibe', text: '"oi"' });
+  const other = addNode(d, 'action', { x: 200, y: 200, verb: 'exibir', text: '"oi"' });
   return { d, start, action, decision, end, other };
 }
 
@@ -173,7 +173,7 @@ test('deserialize recusa versão ou conteúdo inválido', () => {
 test('deserialize normaliza dados vindos de fora (plugin)', () => {
   const d = deserialize(JSON.stringify({
     version: 1,
-    nodes: [{ id: 'n1', type: 'action', x: 0, y: 0, verb: 'exibe', text: 5 }, { id: 'n2', type: 'end', name: null }],
+    nodes: [{ id: 'n1', type: 'action', x: 0, y: 0, verb: 'exibir', text: 5 }, { id: 'n2', type: 'end', name: null }],
     edges: [],
     scenarios: [{ id: 's1', name: 'x', inputs: { idade: 17 } }],
     settings: { stepLimit: 'abc' },

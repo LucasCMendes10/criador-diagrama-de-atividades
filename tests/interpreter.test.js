@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun } from '../src/engine/interpreter.js';
 import {
-  build, start, end, recebe, calcula, exibe, idadeDiagram, contadorDiagram,
+  build, start, end, receber, calcular, exibir, idadeDiagram, contadorDiagram,
 } from './helpers.js';
 
 // Roda até end/error respondendo os "ask" com a fila answers. Retorna os eventos.
@@ -44,7 +44,7 @@ test('com inputs: menor de idade', () => {
   assert.equal(showEvent.output, 'menor');
 });
 
-test('sem inputs: pergunta no recebe e continua', () => {
+test('sem inputs: pergunta no receber e continua', () => {
   const run = createRun(idadeDiagram());
   run.step();
   const ask = run.step();
@@ -75,7 +75,7 @@ test('cenário não mapeado no losango', () => {
   assert.equal(run.status, 'error');
 });
 
-test('contador de 0 a 10: incrementa e exibe', () => {
+test('contador de 0 a 10: incrementa e exibir', () => {
   const run = createRun(contadorDiagram());
   const ev = last(drain(run));
   assert.equal(ev.type, 'end');
@@ -104,7 +104,7 @@ test('voltar para c = 0 recria a variável e vira loop infinito', () => {
 
 test('erro de tipos aponta o nó', () => {
   const d = build({
-    nodes: { s: start(), r: recebe('nome'), x: exibe('nome - 1'), f: end() },
+    nodes: { s: start(), r: receber('nome'), x: exibir('nome - 1'), f: end() },
     edges: [['s', 'r'], ['r', 'x'], ['x', 'f']],
   });
   const ev = last(drain(createRun(d, { inputs: { nome: 'Ana' } })));
@@ -115,7 +115,7 @@ test('erro de tipos aponta o nó', () => {
 
 test('variável não definida em tempo de execução', () => {
   const d = build({
-    nodes: { s: start(), x: exibe('total'), f: end() },
+    nodes: { s: start(), x: exibir('total'), f: end() },
     edges: [['s', 'x'], ['x', 'f']],
   });
   const ev = last(drain(createRun(d)));
@@ -125,7 +125,7 @@ test('variável não definida em tempo de execução', () => {
 
 test('ação sem saída: caminho sem fim', () => {
   const d = build({
-    nodes: { s: start(), x: exibe('"oi"') },
+    nodes: { s: start(), x: exibir('"oi"') },
     edges: [['s', 'x']],
   });
   const ev = last(drain(createRun(d)));
@@ -142,7 +142,7 @@ test('entrada sem saída: caminho sem fim', () => {
 
 test('texto inválido vira erro no nó', () => {
   const d = build({
-    nodes: { s: start(), x: calcula('a * 2'), f: end() },
+    nodes: { s: start(), x: calcular('a * 2'), f: end() },
     edges: [['s', 'x'], ['x', 'f']],
   });
   const ev = last(drain(createRun(d)));
@@ -150,18 +150,18 @@ test('texto inválido vira erro no nó', () => {
   assert.equal(ev.nodeId, 'x');
 });
 
-// recebe dentro de um laço: lê n, exibe n, repete enquanto n != 0
+// receber dentro de um laço: lê n, exibir n, repete enquanto n != 0
 function lerAteZero() {
   return build({
     nodes: {
-      s: start(), r: recebe('n'), x: exibe('n'),
+      s: start(), r: receber('n'), x: exibir('n'),
       d: { type: 'decision', condition: 'n != 0' }, f: end(),
     },
     edges: [['s', 'r'], ['r', 'x'], ['x', 'd'], ['d', 'r', 'true'], ['d', 'f', 'false']],
   });
 }
 
-test('recebe em laço com inputs reaproveita o valor', () => {
+test('receber em laço com inputs reaproveita o valor', () => {
   const run = createRun(lerAteZero(), { inputs: { n: '0' } });
   drain(run);
   assert.deepEqual(run.outputs, ['0']);
@@ -169,7 +169,7 @@ test('recebe em laço com inputs reaproveita o valor', () => {
   assert.equal(last(drain(looping)).code, 'STEP_LIMIT');
 });
 
-test('recebe em laço sem inputs pergunta a cada passada', () => {
+test('receber em laço sem inputs pergunta a cada passada', () => {
   const run = createRun(lerAteZero());
   const events = drain(run, ['5', '7', '0']);
   assert.equal(events.filter((e) => e.type === 'ask').length, 3);

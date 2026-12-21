@@ -196,9 +196,9 @@ function findAssignment(text) {
 export function parseAction(verb, text = '') {
   const source = String(text ?? '');
   switch (verb) {
-    case 'recebe':
+    case 'receber':
       return { verb, variable: parseVariableName(source) };
-    case 'calcula': {
+    case 'calcular': {
       const at = findAssignment(source);
       if (at === -1) {
         throw parseError('Cálculo com resultado não guardado: escreva NOME = conta, por exemplo media = (n1 + n2) / 2');
@@ -208,13 +208,13 @@ export function parseAction(verb, text = '') {
       if (right.trim() === '') throw parseError('Falta a conta depois do "="');
       return { verb, variable, expr: parseExpression(right) };
     }
-    case 'exibe':
+    case 'exibir':
       if (source.trim() === '') throw parseError('Informe o que exibir, por exemplo: "Olá " + nome');
       return { verb, expr: parseExpression(source) };
     case undefined:
     case null:
     case '':
-      throw parseError('Escolha uma ação: recebe, calcula ou exibe');
+      throw parseError('Escolha uma ação: receber, calcular ou exibir');
     default:
       throw parseError(`Ação desconhecida: ${verb}`);
   }

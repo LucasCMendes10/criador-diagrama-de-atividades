@@ -21,7 +21,7 @@ export function safeCondition(node) {
 export function nodeDefs(node) {
   if (node.type !== 'action') return [];
   const action = safeAction(node);
-  if (!action || action.verb === 'exibe') return [];
+  if (!action || action.verb === 'exibir') return [];
   return [action.variable];
 }
 
@@ -33,15 +33,15 @@ export function nodeUses(node) {
   }
   if (node.type !== 'action') return [];
   const action = safeAction(node);
-  if (!action || action.verb === 'recebe') return [];
+  if (!action || action.verb === 'receber') return [];
   return [...collectVariables(action.expr)];
 }
 
-// Variáveis de "recebe", na ordem dos nós e sem repetição.
-export function recebeVariables(d) {
+// Variáveis de "receber", na ordem dos nós e sem repetição.
+export function receberVariables(d) {
   const names = [];
   for (const node of d.nodes) {
-    if (node.type !== 'action' || node.verb !== 'recebe') continue;
+    if (node.type !== 'action' || node.verb !== 'receber') continue;
     const action = safeAction(node);
     if (action && !names.includes(action.variable)) names.push(action.variable);
   }

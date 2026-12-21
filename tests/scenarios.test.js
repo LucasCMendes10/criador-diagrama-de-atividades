@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runScenario } from '../src/engine/scenarios.js';
-import { build, start, end, exibe, idadeDiagram, contadorDiagram } from './helpers.js';
+import { build, start, end, exibir, idadeDiagram, contadorDiagram } from './helpers.js';
 
 const scenario = (props) => ({
   id: 's1', name: 'x', inputs: {}, expectedOutputs: [], expectedEnd: '', hideExpected: false, ...props,
@@ -80,7 +80,7 @@ test('erro de execução vira status error', () => {
 
 test('saída numérica formatada bate com o esperado', () => {
   const d = build({
-    nodes: { s: start(), x: exibe('0.1 + 0.2'), f: end() },
+    nodes: { s: start(), x: exibir('0.1 + 0.2'), f: end() },
     edges: [['s', 'x'], ['x', 'f']],
   });
   assert.equal(runScenario(d, scenario({ expectedOutputs: ['0.3'] })).status, 'pass');
