@@ -36,7 +36,11 @@ export function createInspector(el, store) {
       const node = getNode(store.get(), nodeId);
       return node ? `n:${node.id}:${node.type}:${node.verb ?? ''}:${store.mode}` : 'none';
     }
-    if (edgeId) return `e:${edgeId}:${store.mode}`;
+    if (edgeId) {
+      const e = store.get().edges.find((x) => x.id === edgeId);
+      const manual = e && (e.fromSide || e.toSide || Number.isFinite(e.mid)) ? 'm' : 'a';
+      return `e:${edgeId}:${manual}:${store.mode}`;
+    }
     return `none:${store.mode}`;
   }
 
@@ -84,7 +88,12 @@ export function createInspector(el, store) {
     } else if (edge) {
       el.innerHTML = html`
         <h2>Linha${edge.label ? ` ${edge.label}` : ''}</h2>
-        <p class="hint">Liga dois elementos. Para apagar, use o botão abaixo ou a tecla Delete.</p>`;
+        <p class="hint">Arraste as bolinhas das pontas para trocar o lado por onde a linha sai ou chega,
+        e o quadradinho do meio para mover o trecho do meio.</p>
+        <div class="row">
+          <button type="button" class="btn" id="insp-auto" ${disabled}
+            ${edge.fromSide || edge.toSide || Number.isFinite(edge.mid) ? '' : 'disabled'}>Voltar ao automático</button>
+        </div>`;
     } else {
       el.innerHTML = LANGUAGE_GUIDE;
     }
@@ -108,6 +117,12 @@ export function createInspector(el, store) {
     bind('#insp-cond', 'condition');
     el.querySelector('#insp-verb')?.addEventListener('change', (ev) => {
       store.update((dd) => updateNode(dd, node.id, { verb: ev.target.value }));
+    });
+    el.querySelector('#insp-auto')?.addEventListener('click', () => {
+      store.update((dd) => {
+        const e = dd.edges.find((x) => x.id === edge.id);
+        if (e) { delete e.fromSide; delete e.toSide; delete e.mid; }
+      });
     });
     el.querySelector('#insp-delete')?.addEventListener('click', () => {
       store.update((dd) => (node ? removeNode(dd, node.id) : removeEdge(dd, edge.id)));

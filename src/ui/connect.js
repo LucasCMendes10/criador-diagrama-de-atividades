@@ -1,14 +1,19 @@
 import { getNode, connect, connectionMessage, newEdgeLabel } from '../model/diagram.js';
-import { svgEl, handlePosition } from './canvas.js';
+import { svgEl } from './canvas.js';
+import { nodePort, nearestSide } from './geometry.js';
 import { showToast } from './toast.js';
 
 // Ligar elementos de dois jeitos:
-// 1) arrastar a partir da alça até outro elemento (a linha segue o cursor);
+// 1) arrastar a partir de uma alça até outro elemento (a linha segue o cursor);
 // 2) clicar na alça e depois clicar no outro elemento.
+// A linha sai pelo lado da alça puxada e chega pelo lado do destino mais perto de onde foi solta.
+// Com uma linha selecionada: arrastar um marcador de ponta troca o lado; arrastar a alça do
+// meio move o trecho do meio.
 export function installConnect(canvas, store) {
   const { svg, overlayLayer } = canvas;
   const wrap = svg.parentElement;
-  let pending = null; // { fromId, sx, sy, moved, clickMode, ghost }
+  let pending = null; // { fromId, fromSide, sx, sy, moved, clickMode, ghost }
+  let edgeDrag = null; // { kind: 'end'|'mid', edgeId, end?, axis?, marker? }
   let menu = null;
 
   function nodeAt(clientX, clientY) {
@@ -25,10 +30,10 @@ export function installConnect(canvas, store) {
   function drawGhost(clientX, clientY) {
     const from = getNode(store.get(), pending.fromId);
     if (!from) return;
-    const h = handlePosition(from);
+    const h = nodePort(from, pending.fromSide);
     const p = canvas.toBoard(clientX, clientY);
-    pending.ghost.setAttribute('x1', from.x + h.x);
-    pending.ghost.setAttribute('y1', from.y + h.y);
+    pending.ghost.setAttribute('x1', h.x);
+    pending.ghost.setAttribute('y1', h.y);
     pending.ghost.setAttribute('x2', p.x);
     pending.ghost.setAttribute('y2', p.y);
   }
@@ -52,25 +57,90 @@ export function installConnect(canvas, store) {
     menu = null;
   }
 
-  function finish(fromId, toId, clientX, clientY) {
+  function finish(fromId, fromSide, toId, clientX, clientY) {
     const d = store.get();
     const a = getNode(d, fromId);
     const b = getNode(d, toId);
     if (!a || !b || a.id === b.id) return;
+    const toSide = nearestSide(b, canvas.toBoard(clientX, clientY));
     // A linha pode ser invertida pelo modelo (saída → x, x → entrada); o rótulo é do losango de origem real.
     const realFrom = a.type === 'end' || b.type === 'start' ? b : a;
     const label = newEdgeLabel(d, realFrom.id);
     if (label === 'ask') {
-      askLabel(clientX, clientY, (chosen) => apply(fromId, toId, chosen));
+      askLabel(clientX, clientY, (chosen) => apply(fromId, toId, chosen, fromSide, toSide));
     } else {
-      apply(fromId, toId);
+      apply(fromId, toId, undefined, fromSide, toSide);
     }
   }
 
-  function apply(fromId, toId, label) {
-    let result;
-    store.update((d) => { result = connect(d, fromId, toId, label); });
-    if (!result.ok) showToast(connectionMessage(result.reason));
+  function apply(fromId, toId, label, fromSide, toSide) {
+    // Testa numa cópia antes: uma ligação recusada não vira passo de desfazer.
+    const probe = connect(structuredClone(store.get()), fromId, toId, label);
+    if (!probe.ok) { showToast(connectionMessage(probe.reason)); return; }
+    store.update((d) => {
+      const { edge } = connect(d, fromId, toId, label);
+      // O modelo pode inverter a linha (saída → x vira x → saída): os lados vão junto.
+      const inverted = edge.from !== fromId;
+      if (fromSide) edge[inverted ? 'toSide' : 'fromSide'] = fromSide;
+      if (toSide) edge[inverted ? 'fromSide' : 'toSide'] = toSide;
+    });
+  }
+
+  // Fixa os lados atuais da rota na linha, para o formato não mudar ao editar.
+  function lockSides(edge) {
+    const route = canvas.routeInfo(edge.id);
+    if (!route) return;
+    edge.fromSide = edge.fromSide ?? route.exitSide;
+    edge.toSide = edge.toSide ?? route.entrySide;
+  }
+
+  function startEdgeDrag(ev, target) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (target.classList.contains('edge-end')) {
+      edgeDrag = { kind: 'end', edgeId: target.dataset.edge, end: target.dataset.edgeEnd, marker: target };
+    } else {
+      edgeDrag = { kind: 'mid', edgeId: target.dataset.edgeMid, axis: target.dataset.axis };
+    }
+    svg.setPointerCapture(ev.pointerId);
+  }
+
+  function moveEdgeDrag(ev) {
+    const p = canvas.toBoard(ev.clientX, ev.clientY);
+    if (edgeDrag.kind === 'end') {
+      edgeDrag.marker.setAttribute('cx', p.x);
+      edgeDrag.marker.setAttribute('cy', p.y);
+      return;
+    }
+    const value = Math.round(edgeDrag.axis === 'x' ? p.x : p.y);
+    store.update((d) => {
+      const edge = d.edges.find((e) => e.id === edgeDrag.edgeId);
+      if (!edge) return;
+      lockSides(edge);
+      edge.mid = value;
+    }, { group: `mid:${edgeDrag.edgeId}` });
+  }
+
+  function endEdgeDrag(ev) {
+    const drag = edgeDrag;
+    edgeDrag = null;
+    if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
+    store.endGroup();
+    if (drag.kind !== 'end') return;
+    const d = store.get();
+    const edge = d.edges.find((e) => e.id === drag.edgeId);
+    const node = edge && getNode(d, drag.end === 'from' ? edge.from : edge.to);
+    if (!node) { canvas.render(); return; }
+    const side = nearestSide(node, canvas.toBoard(ev.clientX, ev.clientY));
+    const key = drag.end === 'from' ? 'fromSide' : 'toSide';
+    const route = canvas.routeInfo(edge.id);
+    if (route && side === (drag.end === 'from' ? route.exitSide : route.entrySide)) { canvas.render(); return; }
+    store.update((dd) => {
+      const e = dd.edges.find((x) => x.id === drag.edgeId);
+      lockSides(e);
+      e[key] = side;
+      delete e.mid;
+    });
   }
 
   function askLabel(clientX, clientY, onChoose) {
@@ -102,18 +172,22 @@ export function installConnect(canvas, store) {
       ev.preventDefault();
       ev.stopPropagation();
       const target = nodeAt(ev.clientX, ev.clientY);
-      const fromId = pending.fromId;
+      const { fromId, fromSide } = pending;
       cancel();
-      if (target && target !== fromId) finish(fromId, target, ev.clientX, ev.clientY);
+      if (target && target !== fromId) finish(fromId, fromSide, target, ev.clientX, ev.clientY);
       return;
     }
+    const tool = ev.target.closest?.('.edge-end, .edge-mid');
+    if (tool) { startEdgeDrag(ev, tool); return; }
     const handle = ev.target.closest?.('.handle');
     if (!handle) return;
     ev.preventDefault();
     ev.stopPropagation();
     const ghost = svgEl('line', { class: 'ghost-line' });
     overlayLayer.append(ghost);
-    pending = { fromId: handle.dataset.handle, sx: ev.clientX, sy: ev.clientY, moved: false, clickMode: false, ghost };
+    pending = {
+      fromId: handle.dataset.handle, fromSide: handle.dataset.side, sx: ev.clientX, sy: ev.clientY, moved: false, clickMode: false, ghost,
+    };
     store.setSelection({ nodeId: pending.fromId });
     markSource(true);
     svg.classList.add('connecting');
@@ -122,6 +196,7 @@ export function installConnect(canvas, store) {
   }, true);
 
   svg.addEventListener('pointermove', (ev) => {
+    if (edgeDrag) { moveEdgeDrag(ev); return; }
     if (!pending) return;
     if (Math.abs(ev.clientX - pending.sx) + Math.abs(ev.clientY - pending.sy) > 4) pending.moved = true;
     drawGhost(ev.clientX, ev.clientY);
@@ -129,6 +204,7 @@ export function installConnect(canvas, store) {
   });
 
   svg.addEventListener('pointerup', (ev) => {
+    if (edgeDrag) { endEdgeDrag(ev); return; }
     if (!pending || pending.clickMode) return;
     if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
     if (!pending.moved) {
@@ -139,9 +215,9 @@ export function installConnect(canvas, store) {
       return;
     }
     const target = nodeAt(ev.clientX, ev.clientY);
-    const fromId = pending.fromId;
+    const { fromId, fromSide } = pending;
     cancel();
-    if (target && target !== fromId) finish(fromId, target, ev.clientX, ev.clientY);
+    if (target && target !== fromId) finish(fromId, fromSide, target, ev.clientX, ev.clientY);
   });
 
   document.addEventListener('keydown', (ev) => {
@@ -151,7 +227,7 @@ export function installConnect(canvas, store) {
   // O quadro é redesenhado a cada mudança: reaplica o destaque da origem.
   store.subscribe((reason) => {
     // Trocar de aba ou de projeto cancela uma ligação em andamento (os ids se repetem entre abas).
-    if (reason === 'tab' || reason === 'replace') { cancel(); closeMenu(); }
+    if (reason === 'tab' || reason === 'replace' || reason === 'history') { cancel(); closeMenu(); }
     if (pending) {
       markSource(true);
       if (!pending.ghost.isConnected) overlayLayer.append(pending.ghost);

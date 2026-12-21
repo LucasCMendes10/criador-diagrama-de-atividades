@@ -1,4 +1,4 @@
-import { nodeSize, computeRoutes } from './geometry.js';
+import { nodeSize, nodePort, computeRoutes } from './geometry.js';
 import { getNode, removeNode, removeEdge } from '../model/diagram.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -18,11 +18,6 @@ function truncate(text, max) {
 }
 
 const VERB_HINT = { receber: 'receber', calcular: 'calcular', exibir: 'exibir' };
-
-// Posição da alça de ligação (lado direito da forma).
-export function handlePosition(node) {
-  return { x: nodeSize(node).w / 2, y: 0 };
-}
 
 function renderNodeShape(node) {
   const g = svgEl('g', {
@@ -55,8 +50,11 @@ function renderNodeShape(node) {
     title.textContent = cond || 'Condição';
   }
 
-  const h = handlePosition(node);
-  g.append(svgEl('circle', { class: 'handle', cx: h.x, cy: h.y, r: 7, 'data-handle': node.id }));
+  // Alças nos quatro lados: a linha sai do lado de onde for puxada.
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    const p = nodePort({ ...node, x: 0, y: 0 }, side);
+    g.append(svgEl('circle', { class: 'handle', cx: p.x, cy: p.y, r: 7, 'data-handle': node.id, 'data-side': side }));
+  }
   return g;
 }
 
@@ -102,8 +100,9 @@ export function createCanvas(svg, store) {
   const edgeLayer = svgEl('g', { class: 'edges' });
   const nodeLayer = svgEl('g', { class: 'nodes' });
   const overlayLayer = svgEl('g', { class: 'overlay' });
+  const toolsLayer = svgEl('g', { class: 'edge-tools' });
   const ballLayer = svgEl('g', { class: 'balls' });
-  viewport.append(edgeLayer, nodeLayer, overlayLayer, ballLayer);
+  viewport.append(edgeLayer, nodeLayer, toolsLayer, overlayLayer, ballLayer);
   svg.append(defs, viewport);
 
   const views = new Map(); // vista (deslocamento e zoom) de cada aba
@@ -144,7 +143,33 @@ export function createCanvas(svg, store) {
       if (hl) g.classList.add(hl);
       nodeLayer.append(g);
     }
+    renderEdgeTools();
     svg.classList.toggle('running', store.mode === 'run');
+  }
+
+  // Linha selecionada: marcadores nas pontas (trocar o lado) e alça no trecho do meio.
+  function renderEdgeTools() {
+    toolsLayer.replaceChildren();
+    const { edgeId } = store.selection;
+    const route = edgeId ? lastRoutes.get(edgeId) : null;
+    if (!route || store.mode !== 'edit') return;
+    const first = route.points[0];
+    const last = route.points[route.points.length - 1];
+    toolsLayer.append(
+      svgEl('circle', { class: 'edge-end', cx: first.x, cy: first.y, r: 7, 'data-edge-end': 'from', 'data-edge': edgeId }),
+      svgEl('circle', { class: 'edge-end', cx: last.x, cy: last.y, r: 7, 'data-edge-end': 'to', 'data-edge': edgeId }),
+    );
+    if (route.middle) {
+      const { a, b, axis } = route.middle;
+      toolsLayer.append(svgEl('rect', {
+        class: `edge-mid axis-${axis}`, x: (a.x + b.x) / 2 - 7, y: (a.y + b.y) / 2 - 7, width: 14, height: 14, rx: 3,
+        'data-edge-mid': edgeId, 'data-axis': axis,
+      }));
+    }
+  }
+
+  function routeInfo(edgeId) {
+    return lastRoutes.get(edgeId) ?? null;
   }
 
   function nodeElement(id) {
@@ -216,7 +241,7 @@ export function createCanvas(svg, store) {
       const node = getNode(store.get(), drag.id);
       if (node && (node.x !== x || node.y !== y)) {
         drag.moved = true;
-        store.update(() => { node.x = x; node.y = y; });
+        store.update(() => { node.x = x; node.y = y; }, { group: `move:${node.id}` });
       }
     } else {
       const dx = ev.clientX - drag.sx;
@@ -231,6 +256,7 @@ export function createCanvas(svg, store) {
   function endDrag(ev) {
     if (!drag) return;
     if (drag.kind === 'pan' && !drag.moved) store.setSelection({});
+    if (drag.kind === 'node') store.endGroup();
     drag = null;
     svg.classList.remove('panning');
     if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
@@ -352,6 +378,6 @@ export function createCanvas(svg, store) {
 
   return {
     svg, ballLayer, overlayLayer, render, highlight, clearHighlights, nodeElement,
-    toBoard, toScreen, centerOfView, renderTabSvg, routeOf,
+    toBoard, toScreen, centerOfView, renderTabSvg, routeOf, routeInfo,
   };
 }

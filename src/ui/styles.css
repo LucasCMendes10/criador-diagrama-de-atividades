@@ -283,6 +283,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .arrowhead { fill: var(--line); }
 
+.edge-end { fill: var(--select); stroke: var(--board); stroke-width: 2; cursor: grab; }
+
+.edge-mid { fill: var(--chalk); stroke: var(--select); stroke-width: 2.5; }
+
+.edge-mid.axis-x { cursor: ew-resize; }
+
+.edge-mid.axis-y { cursor: ns-resize; }
+
 .ghost-line { stroke: var(--select); stroke-width: 2.5; stroke-dasharray: 6 5; fill: none; pointer-events: none; }
 
 .ball { fill: #fff; stroke: var(--ink); stroke-width: 2; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.8)); pointer-events: none; }
