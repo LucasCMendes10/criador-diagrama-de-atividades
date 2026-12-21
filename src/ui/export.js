@@ -84,14 +84,14 @@ export function installAutosave(store, base = null) {
   let timer = null;
   const save = () => {
     try {
-      const d = store.get();
+      const d = store.project;
       localStorage.setItem(AUTOSAVE_PREFIX + d.id, JSON.stringify({ savedAt: Date.now(), base, json: serializeProject(d) }));
     } catch {
       // sem espaço ou sem permissão: o aluno ainda pode exportar.
     }
   };
   store.subscribe((reason) => {
-    if (reason !== 'diagram' && reason !== 'replace') return;
+    if (!['diagram', 'project', 'tab', 'replace'].includes(reason)) return;
     clearTimeout(timer);
     timer = setTimeout(save, 500);
   });
@@ -110,13 +110,13 @@ function download(filename, blob) {
 }
 
 export function exportHtml(store, template) {
-  const html = embedDiagramJson(template, serializeProject(store.get()));
+  const html = embedDiagramJson(template, serializeProject(store.project));
   download('diagrama.html', new Blob([html], { type: 'text/html' }));
   showToast('HTML exportado: abra o arquivo para editar e executar');
 }
 
 export function exportJson(store) {
-  download('diagrama.json', new Blob([serializeProject(store.get())], { type: 'application/json' }));
+  download('diagrama.json', new Blob([serializeProject(store.project)], { type: 'application/json' }));
   showToast('JSON exportado');
 }
 

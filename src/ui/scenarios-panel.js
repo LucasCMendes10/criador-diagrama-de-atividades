@@ -18,14 +18,19 @@ function esc(value) {
 
 // Assinatura da parte do diagrama que muda o resultado dos cenários.
 function flowSignature(d) {
-  return JSON.stringify([d.nodes.map(({ x, y, ...rest }) => rest), d.edges, d.settings.stepLimit]);
+  return JSON.stringify([d.nodes.map(({ x, y, ...rest }) => rest), d.edges]);
 }
 
 export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
-  const results = new Map();
-  const revealed = new Set();
+  // Resultados, cenários revelados e assinatura do fluxo guardados por aba.
+  const perTab = new Map();
+  const stateFor = (tabId) => {
+    if (!perTab.has(tabId)) perTab.set(tabId, { results: new Map(), revealed: new Set(), signature: flowSignature(store.get()) });
+    return perTab.get(tabId);
+  };
+  let state = stateFor(store.project.activeTabId);
+  let { results, revealed } = state;
   let editing = null; // null | 'new' | id do cenário
-  let signature = flowSignature(store.get());
 
 
 
@@ -197,10 +202,15 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
   }
 
   store.subscribe((reason) => {
-    if (reason === 'replace') { results.clear(); revealed.clear(); editing = null; }
+    if (reason === 'replace') perTab.clear();
+    if (reason === 'replace' || reason === 'tab') {
+      editing = null;
+      state = stateFor(store.project.activeTabId);
+      ({ results, revealed } = state);
+    }
     const next = flowSignature(store.get());
-    if (next !== signature) { results.clear(); signature = next; }
-    if (reason === 'diagram' || reason === 'replace') {
+    if (next !== state.signature) { results.clear(); state.signature = next; }
+    if (['diagram', 'project', 'tab', 'replace'].includes(reason)) {
       if (!editing) render();
     }
   });

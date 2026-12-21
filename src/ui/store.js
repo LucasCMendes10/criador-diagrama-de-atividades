@@ -1,29 +1,54 @@
 import { validate } from '../engine/validator.js';
+import { getActiveTab, setActiveTab } from '../model/project.js';
 
-// Estado da interface: diagrama, seleção, problemas de validação e modo (editar/executar).
-// Ouvintes recebem o motivo da mudança: 'diagram' | 'selection' | 'mode' | 'replace'.
-export function createStore(diagram) {
+// Estado da interface: projeto (com a aba ativa como "diagrama atual"), seleção,
+// problemas de validação da aba ativa e modo (editar/executar).
+// Ouvintes recebem o motivo da mudança:
+// 'diagram' (aba ativa editada) | 'project' (abas/configurações) | 'tab' (outra aba ativa)
+// | 'selection' | 'mode' | 'replace' (outro projeto).
+export function createStore(project) {
   const listeners = new Set();
   const store = {
-    diagram,
+    project,
     selection: { nodeId: null, edgeId: null },
-    issues: validate(diagram),
+    issues: [],
     mode: 'edit',
 
     get() {
-      return store.diagram;
+      return getActiveTab(store.project);
+    },
+
+    get settings() {
+      return store.project.settings;
     },
 
     update(fn) {
-      fn(store.diagram);
-      store.issues = validate(store.diagram);
+      fn(store.get());
+      revalidate();
       emit('diagram');
     },
 
-    replace(next) {
-      store.diagram = next;
+    updateProject(fn) {
+      const before = store.project.activeTabId;
+      fn(store.project);
+      const changedTab = store.project.activeTabId !== before;
+      if (changedTab) store.selection = { nodeId: null, edgeId: null };
+      revalidate();
+      emit(changedTab ? 'tab' : 'project');
+    },
+
+    setActiveTab(id) {
+      if (store.mode === 'run' || id === store.project.activeTabId) return;
+      setActiveTab(store.project, id);
       store.selection = { nodeId: null, edgeId: null };
-      store.issues = validate(next);
+      revalidate();
+      emit('tab');
+    },
+
+    replace(next) {
+      store.project = next;
+      store.selection = { nodeId: null, edgeId: null };
+      revalidate();
       emit('replace');
     },
 
@@ -43,9 +68,14 @@ export function createStore(diagram) {
     },
   };
 
+  function revalidate() {
+    store.issues = validate(store.get());
+  }
+
   function emit(reason) {
     for (const fn of listeners) fn(reason);
   }
 
+  revalidate();
   return store;
 }

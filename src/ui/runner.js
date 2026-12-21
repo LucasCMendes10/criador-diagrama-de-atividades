@@ -4,6 +4,7 @@ import { validate, hasErrors } from '../engine/validator.js';
 import { formatValue, inputProblem } from '../lang/values.js';
 import { getNode } from '../model/diagram.js';
 import { svgEl } from './canvas.js';
+import { pointAlong } from './geometry.js';
 
 const TYPE_LABEL = { number: 'número', text: 'texto' };
 
@@ -18,12 +19,17 @@ function escapeHtml(value) {
 
 // Painel "Executar" e a animação da bolinha sobre o quadro.
 export function createRunner(el, canvas, store, { selectTab } = {}) {
-  const formValues = {};
+  const formsByTab = new Map(); // valores do formulário de cada aba
+  const formValues = () => {
+    const id = store.project.activeTabId;
+    if (!formsByTab.has(id)) formsByTab.set(id, {});
+    return formsByTab.get(id);
+  };
   const wrap = canvas.svg.parentElement;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let session = null; // { cancelled, askCancel }
   let ball = null;
-  let speed = 1200;
+  let speed = 1100; // meio da barra (200..2000 → duração 2200 - valor)
 
   el.innerHTML = `
     <h2>Executar o fluxo</h2>
@@ -57,14 +63,14 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
   const speedInput = el.querySelector('#run-speed');
 
   speedInput.addEventListener('input', () => { speed = 2200 - Number(speedInput.value); });
-  useForm.checked = store.get().settings.useForm;
+  useForm.checked = store.settings.useForm;
   useForm.addEventListener('change', () => {
-    store.update((d) => { d.settings.useForm = useForm.checked; });
+    store.updateProject((p) => { p.settings.useForm = useForm.checked; });
   });
 
   function renderForm() {
     const names = receberVariables(store.get());
-    const show = store.get().settings.useForm;
+    const show = store.settings.useForm;
     useForm.checked = show;
     formHint.textContent = show
       ? (names.length ? 'Campo vazio: a bolinha pergunta o valor quando chegar no receber.' : 'O diagrama ainda não tem nenhum receber.')
@@ -75,10 +81,10 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
       <div class="field">
         <label for="run-in-${escapeHtml(name)}">${escapeHtml(name)}</label>
         <input type="text" class="code-input" id="run-in-${escapeHtml(name)}" data-var="${escapeHtml(name)}"
-          autocomplete="off" spellcheck="false" value="${escapeHtml(formValues[name] ?? '')}">
+          autocomplete="off" spellcheck="false" value="${escapeHtml(formValues()[name] ?? '')}">
       </div>`).join('');
     formBox.querySelectorAll('input').forEach((input) => {
-      input.addEventListener('input', () => { formValues[input.dataset.var] = input.value; });
+      input.addEventListener('input', () => { formValues()[input.dataset.var] = input.value; });
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') start(); });
       if (input.dataset.var === focused) input.focus();
     });
@@ -116,20 +122,24 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     ball.setAttribute('cy', y);
   }
 
-  function moveBall(from, to) {
-    if (reducedMotion) { placeBall(to.x, to.y); return Promise.resolve(); }
+  // Leva a bolinha pelo caminho (centro → rota com as dobras → centro).
+  function moveAlong(points) {
+    const last = points[points.length - 1];
+    if (reducedMotion) { placeBall(last.x, last.y); return Promise.resolve(); }
     return new Promise((resolve) => {
       const t0 = performance.now();
       const frame = (now) => {
         if (session?.cancelled) { resolve(); return; }
         const t = Math.min(1, (now - t0) / speed);
         const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-        placeBall(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e);
+        const p = pointAlong(points, e);
+        placeBall(p.x, p.y);
         if (t < 1) requestAnimationFrame(frame); else resolve();
       };
       requestAnimationFrame(frame);
     });
   }
+
 
   function bubble(node, text, kind = '') {
     const g = svgEl('g', { class: `bubble ${kind}` });
@@ -174,8 +184,8 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
   }
 
   function currentInputs() {
-    if (!store.get().settings.useForm) return {};
-    return Object.fromEntries(Object.entries(formValues).filter(([, v]) => v.trim() !== ''));
+    if (!store.settings.useForm) return {};
+    return Object.fromEntries(Object.entries(formValues()).filter(([, v]) => v.trim() !== ''));
   }
 
   async function start(inputsOverride) {
@@ -212,7 +222,8 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
         const ev = run.step();
         const node = getNode(d, ev.nodeId);
         if (ev.viaEdgeId && previous) {
-          await moveBall(previous, node);
+          const route = canvas.routeOf(ev.viaEdgeId) ?? [];
+          await moveAlong([previous, ...route, node]);
         } else if (node) {
           placeBall(node.x, node.y);
         }
@@ -272,7 +283,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
   stopBtn.addEventListener('click', stop);
 
   store.subscribe((reason) => {
-    if (reason === 'diagram' || reason === 'replace') {
+    if (['diagram', 'project', 'tab', 'replace'].includes(reason)) {
       if (!session) clearBoard();
       renderForm();
     }

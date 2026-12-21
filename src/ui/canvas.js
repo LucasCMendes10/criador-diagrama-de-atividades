@@ -1,4 +1,4 @@
-import { edgeEndpoints, nodeSize } from './geometry.js';
+import { nodeSize, computeRoutes } from './geometry.js';
 import { getNode, removeNode, removeEdge } from '../model/diagram.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -60,26 +60,21 @@ function renderNodeShape(node) {
   return g;
 }
 
-function renderEdgeShape(edge, from, to, showArrows) {
-  const p = edgeEndpoints(from, to);
+function renderEdgeShape(edge, route, showArrows) {
+  const points = route.points.map((p) => `${p.x},${p.y}`).join(' ');
   const g = svgEl('g', { class: `edge${edge.label ? ` label-${edge.label}` : ''}`, 'data-edge': edge.id });
-  g.append(svgEl('line', { class: 'hit', x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2 }));
-  g.append(svgEl('line', {
-    class: 'line', x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2,
-    'marker-end': showArrows ? 'url(#arrow)' : null,
-  }));
+  g.append(svgEl('polyline', { class: 'hit', points }));
+  g.append(svgEl('polyline', { class: 'line', points, 'marker-end': showArrows ? 'url(#arrow)' : null }));
   if (edge.label) {
-    const mx = (p.x1 + p.x2) / 2;
-    const my = (p.y1 + p.y2) / 2;
+    const { x, y } = route.labelAt;
     const w = edge.label.length * 8 + 12;
-    g.append(svgEl('rect', { class: 'label-bg', x: mx - w / 2, y: my - 10, width: w, height: 20, rx: 10 }));
-    g.append(svgEl('text', { class: 'label', x: mx, y: my + 4, 'text-anchor': 'middle' }, edge.label));
+    g.append(svgEl('rect', { class: 'label-bg', x: x - w / 2, y: y - 10, width: w, height: 20, rx: 10 }));
+    g.append(svgEl('text', { class: 'label', x, y: y + 4, 'text-anchor': 'middle' }, edge.label));
   }
   return g;
 }
 
-export function createCanvas(svg, store) {
-  svg.innerHTML = '';
+function arrowDefs() {
   const defs = svgEl('defs');
   const marker = svgEl('marker', {
     id: 'arrow', viewBox: '0 0 10 10', refX: 9, refY: 5,
@@ -87,6 +82,12 @@ export function createCanvas(svg, store) {
   });
   marker.append(svgEl('path', { class: 'arrowhead', d: 'M0,0 L10,5 L0,10 z' }));
   defs.append(marker);
+  return defs;
+}
+
+export function createCanvas(svg, store) {
+  svg.innerHTML = '';
+  const defs = arrowDefs();
   const viewport = svgEl('g', { class: 'viewport' });
   const edgeLayer = svgEl('g', { class: 'edges' });
   const nodeLayer = svgEl('g', { class: 'nodes' });
@@ -95,7 +96,13 @@ export function createCanvas(svg, store) {
   viewport.append(edgeLayer, nodeLayer, overlayLayer, ballLayer);
   svg.append(defs, viewport);
 
-  const view = { x: 0, y: 0, scale: 1 };
+  const views = new Map(); // vista (deslocamento e zoom) de cada aba
+  const viewFor = (tabId) => {
+    if (!views.has(tabId)) views.set(tabId, { x: 0, y: 0, scale: 1 });
+    return views.get(tabId);
+  };
+  let view = viewFor(store.project.activeTabId);
+  let lastRoutes = new Map();
   const highlights = new Map();
 
   function applyView() {
@@ -106,11 +113,11 @@ export function createCanvas(svg, store) {
     const d = store.get();
     edgeLayer.replaceChildren();
     nodeLayer.replaceChildren();
+    lastRoutes = computeRoutes(d);
     for (const edge of d.edges) {
-      const from = getNode(d, edge.from);
-      const to = getNode(d, edge.to);
-      if (!from || !to) continue;
-      const g = renderEdgeShape(edge, from, to, d.settings.showArrows);
+      const route = lastRoutes.get(edge.id);
+      if (!route) continue;
+      const g = renderEdgeShape(edge, route, store.settings.showArrows);
       if (store.selection.edgeId === edge.id) g.classList.add('selected');
       edgeLayer.append(g);
     }
@@ -249,46 +256,66 @@ export function createCanvas(svg, store) {
     }
   });
 
-  // SVG isolado (para PNG): conteúdo enquadrado, fundo da lousa e o CSS da página.
-  function toSvgString({ theme = 'board' } = {}) {
-    const d = store.get();
+  function routeOf(edgeId) {
+    return lastRoutes.get(edgeId)?.points ?? null;
+  }
+
+  // SVG avulso de uma aba qualquer (para PNG/SVG), montado a partir dos dados.
+  function renderTabSvg(tab, settings, { theme = 'board' } = {}) {
+    const routes = computeRoutes(tab);
     const pad = 40;
     let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
-    for (const n of d.nodes) {
+    const include = (x, y) => {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    };
+    for (const n of tab.nodes) {
       const { w, h } = nodeSize(n);
-      minX = Math.min(minX, n.x - w / 2); maxX = Math.max(maxX, n.x + w / 2);
-      minY = Math.min(minY, n.y - h / 2); maxY = Math.max(maxY, n.y + h / 2);
+      include(n.x - w / 2, n.y - h / 2);
+      include(n.x + w / 2, n.y + h / 2);
     }
+    for (const r of routes.values()) for (const p of r.points) include(p.x, p.y);
     if (!Number.isFinite(minX)) { minX = 0; minY = 0; maxX = 200; maxY = 100; }
     const width = maxX - minX + pad * 2;
     const height = maxY - minY + pad * 2;
-    const clone = svg.cloneNode(true);
-    clone.setAttribute('xmlns', SVG_NS);
-    clone.setAttribute('viewBox', `${minX - pad} ${minY - pad} ${width} ${height}`);
-    clone.setAttribute('width', width);
-    clone.setAttribute('height', height);
-    clone.querySelector('.viewport').removeAttribute('transform');
-    clone.querySelectorAll('.handle, .balls > *, .overlay > *, title').forEach((el) => el.remove());
-    clone.querySelectorAll('.selected, .active').forEach((el) => el.classList.remove('selected', 'active'));
-    const style = svgEl('style', {}, document.querySelector('style').textContent);
-    const bg = svgEl('rect', {
+    const root = svgEl('svg', {
+      xmlns: SVG_NS, viewBox: `${minX - pad} ${minY - pad} ${width} ${height}`, width, height,
+      class: theme === 'paper' ? 'paper' : 'export',
+    });
+    root.append(svgEl('style', {}, document.querySelector('style').textContent), arrowDefs());
+    root.append(svgEl('rect', {
       x: minX - pad, y: minY - pad, width, height,
       fill: theme === 'paper' ? '#ffffff' : getComputedStyle(svg).backgroundColor,
-    });
-    // Sem a classe .board (tamanho 100% e grade de fundo) e sem id duplicado.
-    clone.setAttribute('class', theme === 'paper' ? 'paper' : 'export');
-    clone.removeAttribute('id');
-    clone.insertBefore(style, clone.firstChild);
-    clone.insertBefore(bg, clone.querySelector('.viewport'));
-    return { svg: new XMLSerializer().serializeToString(clone), width, height };
+    }));
+    for (const edge of tab.edges) {
+      const route = routes.get(edge.id);
+      if (route) root.append(renderEdgeShape(edge, route, settings.showArrows));
+    }
+    for (const node of tab.nodes) {
+      const g = renderNodeShape(node);
+      g.querySelectorAll('.handle, title').forEach((el) => el.remove());
+      root.append(g);
+    }
+    return { svg: new XMLSerializer().serializeToString(root), width, height };
   }
 
-  store.subscribe(() => render());
+  function toSvgString(opts) {
+    return renderTabSvg(store.get(), store.settings, opts);
+  }
+
+  store.subscribe((reason) => {
+    if (reason === 'tab' || reason === 'replace') {
+      highlights.clear();
+      view = viewFor(store.project.activeTabId);
+      applyView();
+    }
+    render();
+  });
   applyView();
   render();
 
   return {
     svg, ballLayer, overlayLayer, render, highlight, clearHighlights, nodeElement,
-    toBoard, toScreen, centerOfView, toSvgString,
+    toBoard, toScreen, centerOfView, toSvgString, renderTabSvg, routeOf,
   };
 }

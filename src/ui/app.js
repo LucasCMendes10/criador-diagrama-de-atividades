@@ -1,4 +1,5 @@
-import { createDiagram, addNode } from '../model/diagram.js';
+import { addNode } from '../model/diagram.js';
+import { createProject } from '../model/project.js';
 import { createStore } from './store.js';
 import { showToast } from './toast.js';
 import { createCanvas } from './canvas.js';
@@ -10,13 +11,6 @@ import { loadInitialDiagram, installAutosave, installFileActions } from './expor
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
 const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
-
-export function newDefaultDiagram() {
-  const d = createDiagram();
-  addNode(d, 'start', { x: 360, y: 96 });
-  addNode(d, 'end', { x: 360, y: 456 });
-  return d;
-}
 
 export function selectTab(name) {
   document.querySelectorAll('.tab').forEach((tab) => {
@@ -56,7 +50,7 @@ function renderIssuesSummary(store) {
 }
 
 function main() {
-  const initial = loadInitialDiagram(newDefaultDiagram);
+  const initial = loadInitialDiagram(createProject);
   const store = createStore(initial.diagram);
   installAutosave(store, initial.base);
   const canvas = createCanvas(document.getElementById('board'), store);
@@ -65,7 +59,7 @@ function main() {
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
   installFileActions(document.getElementById('file-actions'), {
-    store, canvas, template: PAGE_TEMPLATE, newDiagram: newDefaultDiagram,
+    store, canvas, template: PAGE_TEMPLATE, newDiagram: createProject,
   });
 
   let offset = 0;
@@ -91,8 +85,8 @@ function main() {
   });
 
   const arrows = document.getElementById('toggle-arrows');
-  arrows.checked = store.get().settings.showArrows;
-  arrows.addEventListener('change', () => store.update((d) => { d.settings.showArrows = arrows.checked; }));
+  arrows.checked = store.settings.showArrows;
+  arrows.addEventListener('change', () => store.updateProject((p) => { p.settings.showArrows = arrows.checked; }));
 
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => selectTab(tab.dataset.tab));
@@ -102,7 +96,7 @@ function main() {
     if (reason === 'selection' && (store.selection.nodeId || store.selection.edgeId) && store.mode === 'edit') {
       selectTab('element');
     }
-    if (reason === 'replace') arrows.checked = store.get().settings.showArrows;
+    if (reason === 'replace') arrows.checked = store.settings.showArrows;
     renderIssuesSummary(store);
   });
   renderIssuesSummary(store);
