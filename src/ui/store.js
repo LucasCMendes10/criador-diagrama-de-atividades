@@ -46,9 +46,10 @@ export function createStore(project) {
     },
 
     replace(next) {
+      const issues = validate(getActiveTab(next)); // lança antes de trocar se o projeto estiver quebrado
       store.project = next;
       store.selection = { nodeId: null, edgeId: null };
-      revalidate();
+      store.issues = issues;
       emit('replace');
     },
 

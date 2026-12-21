@@ -165,3 +165,24 @@ test('deserializeProject normaliza dados vindos de fora (plugin)', () => {
   assert.ok(!('name' in tab.nodes[1]));
   assert.deepEqual(tab.scenarios[0], { id: 's1', name: 'x', inputs: { idade: '17' }, expectedOutputs: [], hideExpected: false });
 });
+
+test('deserializeProject recusa nós e linhas malformados', () => {
+  const tab = (over) => JSON.stringify({ version: 2, tabs: [{ id: 't1', name: 'a', nodes: [], edges: [], ...over }] });
+  for (const bad of [
+    tab({ edges: [null] }),
+    tab({ edges: [{ id: 'e1', from: 'n1' }] }),
+    tab({ nodes: [null] }),
+    tab({ nodes: [{ type: 'start', x: 0, y: 0 }] }),
+    tab({ nodes: [{ id: 'n1', type: 'foo', x: 0, y: 0 }] }),
+  ]) {
+    assert.throws(() => deserializeProject(bad), { message: NOT_PROJECT });
+  }
+});
+
+test('deserializeProject dá ids novos para abas repetidas', () => {
+  const p = deserializeProject(JSON.stringify({
+    version: 2,
+    tabs: [{ id: 'a', name: 'x', nodes: [], edges: [] }, { id: 'a', name: 'y', nodes: [], edges: [] }],
+  }));
+  assert.equal(new Set(p.tabs.map((t) => t.id)).size, 2);
+});

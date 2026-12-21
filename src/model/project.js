@@ -98,8 +98,13 @@ export function serializeProject(p) {
 
 const asText = (v) => (v === undefined || v === null ? '' : String(v));
 
+const NODE_TYPES = ['start', 'end', 'action', 'decision'];
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isId = (v) => typeof v === 'string' && v !== '';
+
 // Dados vindos de fora (ex.: plugin) podem trazer números onde esperamos texto.
 function normalizeNode(node) {
+  if (!isObject(node) || !isId(node.id) || !NODE_TYPES.includes(node.type)) throw new Error(NOT_A_PROJECT);
   const n = { ...node, x: Number(node.x) || 0, y: Number(node.y) || 0 };
   for (const key of ['text', 'condition']) {
     if (key in n) n[key] = asText(n[key]);
@@ -120,13 +125,20 @@ function normalizeScenario(s, i) {
   };
 }
 
+function normalizeEdge(edge) {
+  if (!isObject(edge) || !isId(edge.id) || !isId(edge.from) || !isId(edge.to)) throw new Error(NOT_A_PROJECT);
+  const e = { id: edge.id, from: edge.from, to: edge.to };
+  if (edge.label === 'true' || edge.label === 'false') e.label = edge.label;
+  return e;
+}
+
 function normalizeTab(tab, i) {
-  if (!tab || !Array.isArray(tab.nodes) || !Array.isArray(tab.edges)) throw new Error(NOT_A_PROJECT);
+  if (!isObject(tab) || !Array.isArray(tab.nodes) || !Array.isArray(tab.edges)) throw new Error(NOT_A_PROJECT);
   return {
     id: asText(tab.id) || `t${i + 1}`,
     name: asText(tab.name).trim() || `Diagrama ${i + 1}`,
     nodes: tab.nodes.map(normalizeNode),
-    edges: tab.edges,
+    edges: tab.edges.map(normalizeEdge),
     scenarios: Array.isArray(tab.scenarios) ? tab.scenarios.map(normalizeScenario) : [],
   };
 }
@@ -142,7 +154,12 @@ export function deserializeProject(json) {
     || !Array.isArray(data.tabs) || data.tabs.length === 0) {
     throw new Error(NOT_A_PROJECT);
   }
-  const tabs = data.tabs.map(normalizeTab);
+  const tabs = [];
+  for (const [i, raw] of data.tabs.entries()) {
+    const tab = normalizeTab(raw, i);
+    if (tabs.some((t) => t.id === tab.id)) tab.id = nextId(tabs, 't');
+    tabs.push(tab);
+  }
   const settings = { ...PROJECT_SETTINGS };
   for (const key of Object.keys(PROJECT_SETTINGS)) {
     if (typeof data.settings?.[key] === 'boolean') settings[key] = data.settings[key];
