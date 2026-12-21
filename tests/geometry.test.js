@@ -123,3 +123,22 @@ test('pointAlong mede pelo comprimento', () => {
   assert.deepEqual(pointAlong(pts, 1), { x: 100, y: 100 });
   assert.deepEqual(pointAlong([{ x: 5, y: 5 }], 0.5), { x: 5, y: 5 });
 });
+
+test('losango: duas saídas para o mesmo lado não se sobrepõem', () => {
+  for (const sign of [1, -1]) {
+    const d = build({
+      nodes: { d: decision('x > 1'), a: exibir('"a"'), b: exibir('"b"') },
+      edges: [['d', 'a', 'true'], ['d', 'b', 'false']],
+    });
+    Object.assign(d.nodes[1], { x: 300 * sign, y: 0 });
+    Object.assign(d.nodes[2], { x: 300 * sign, y: 120 });
+    const routes = computeRoutes(d);
+    const t = routes.get('e1');
+    const f = routes.get('e2');
+    assert.notEqual(t.exitSide, f.exitSide);
+    assert.equal(f.exitSide, 'bottom');
+    assert.notDeepEqual(t.labelAt, f.labelAt);
+    assertOrthogonal(f.points);
+    assert.deepEqual(f.points[f.points.length - 1], { x: 300 * sign - 80 * sign, y: 120 });
+  }
+});

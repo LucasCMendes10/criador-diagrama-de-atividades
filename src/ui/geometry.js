@@ -108,9 +108,16 @@ export function computeRoutes(d) {
     let opts = {};
     const taken = exitsUsed.get(from.id) ?? [];
     if (from.type === 'decision' && taken.includes(sides.exitSide)) {
-      const side = to.x >= from.x ? 'right' : 'left';
+      // A outra saída já usa essa ponta: esta sai por uma ponta livre.
       const beside = Math.abs(to.x - from.x) > (nodeSize(from).w + nodeSize(to).w) / 2;
-      opts = { exitSide: side, entrySide: beside ? 'top' : side };
+      if (isVertical(sides.exitSide)) {
+        const side = to.x >= from.x ? 'right' : 'left';
+        opts = { exitSide: side, entrySide: beside ? 'top' : side };
+      } else {
+        const exit = to.y >= from.y ? 'bottom' : 'top';
+        const near = to.x >= from.x ? 'left' : 'right';
+        opts = { exitSide: exit, entrySide: beside ? near : (exit === 'bottom' ? 'top' : 'bottom') };
+      }
     }
     const route = routeEdge(from, to, opts);
     exitsUsed.set(from.id, [...taken, route.exitSide]);
