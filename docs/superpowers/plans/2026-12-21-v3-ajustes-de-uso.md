@@ -15,7 +15,7 @@
 - Regras de build: imports em uma linha, `export` só na declaração, nomes de nível superior únicos entre os arquivos de `src/`.
 - Formato continua `version: 2`; linhas ganham campos opcionais `fromSide`, `toSide` (`'top'|'right'|'bottom'|'left'`) e `mid` (número).
 - Histórico: até **100** passos; passos com o mesmo agrupamento e menos de **1000 ms** entre si viram um só; não funciona com `mode === 'run'`.
-- Atalhos: Ctrl/Cmd+Z desfaz; Ctrl/Cmd+Shift+Z e Ctrl/Cmd+Y refazem; ignorados com foco em `input`, `textarea` ou `select`.
+- Atalhos (decisão do usuário): **Ctrl+Z desfaz** e **Ctrl+Y refaz** (Cmd no Mac); ignorados com foco em `input`, `textarea` ou `select`.
 - Confirmação de exclusão: primeiro clique mostra "Clique de novo para excluir" por **3 s**; segundo exclui.
 - Mensagens e interface em português do Brasil.
 - Execução direta na `main`, commits atômicos.

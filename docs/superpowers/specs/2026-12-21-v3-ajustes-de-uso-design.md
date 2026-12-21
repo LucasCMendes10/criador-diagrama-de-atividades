@@ -70,7 +70,7 @@ Ajustes vindos do primeiro uso real da v2 pelo professor: deixar a execução e 
 ### 2.12 Desfazer e refazer [decisão do usuário]
 - **Ctrl+Z desfaz tudo o que o usuário fizer** no projeto.
 - **[minha decisão]**
-  - **Ctrl+Shift+Z** e **Ctrl+Y** refazem (Cmd no Mac). Botões "Desfazer" e "Refazer" na barra superior, desabilitados quando não há o que desfazer/refazer.
+  - **[decisão do usuário]** Atalhos: **Ctrl+Z desfaz** e **Ctrl+Y refaz** (Cmd+Z e Cmd+Y no Mac). Botões "Desfazer" e "Refazer" na barra superior, desabilitados quando não há o que desfazer/refazer.
   - Cobre: criar, mover e excluir elementos; criar, ajustar e excluir linhas; textos de ações, condições e cenários; criar, editar e excluir cenários; criar, renomear, duplicar e excluir abas; trocar "Mostrar setas" e "Preencher os valores"; Novo projeto, Abrir projeto e Trazer abas.
   - Não entra no histórico: trocar de aba, selecionar, rolar/zoom do quadro, executar, salvar e exportar.
   - Um arraste inteiro (mover elemento, ajustar trecho do meio) é **um** passo. Digitação seguida no mesmo campo é **um** passo (passos com menos de 1 segundo entre teclas se juntam).
