@@ -37,6 +37,7 @@ Melhorias que ficaram para depois da v1. A maioria saiu da revisão final da v1 
 
 - [ ] **Renomear aba e clicar em outra**: o clique que encerra a renomeação às vezes não chega no botão clicado (a barra é redesenhada no meio do clique).
 - [ ] **Exportar parte das abas** deixa ativa a primeira aba exportada, e não a que estava aberta.
+- [ ] **Entrada e saída pelo mesmo lado**: quando o destino está mais para o lado do que para baixo, a linha entra pela lateral da ação, e a linha que sai dela pode usar o mesmo lado; as duas ficam coladas no mesmo ponto. O roteamento deveria evitar lados já usados também nas ações, não só no losango.
 - [ ] **Linha em L entrando por cima** de um destino que está ao lado e um pouco mais alto atravessa o destino (só visual).
 - [ ] **Limite de 10.000 passos** pode parar laços aninhados grandes e corretos (ex.: 100 × 100), mesmo com cada laço abaixo de 100 voltas.
 
