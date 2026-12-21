@@ -21,9 +21,17 @@ Abra `dist/diagrama-de-atividades.html` no navegador. Para rodar os testes: `npm
 | Condição | losango | Uma condição com saídas `true` e `false`. |
 | Saída | círculo vermelho | Fim do fluxo. **Só uma por diagrama**: todos os caminhos terminam nela. |
 
-Para ligar, puxe a alça amarela de um elemento até outro, ou clique na alça e depois no outro elemento. A primeira saída de um losango pergunta se é `true` ou `false`; a segunda recebe o rótulo que sobrou.
+Um diagrama novo começa **vazio**: o aluno precisa lembrar de colocar a entrada e a saída (a falta delas só é avisada ao executar).
+
+Para ligar, puxe uma das **alças amarelas** (nos quatro lados de cada elemento) até outro elemento, ou clique na alça e depois no outro elemento. A linha sai pelo lado da alça puxada e chega pelo lado do destino mais perto de onde você soltou. A primeira saída de um losango pergunta se é `true` ou `false`; a segunda recebe o rótulo que sobrou.
 
 As linhas são desenhadas em **ângulo reto**: saem do meio dos lados do retângulo e das pontas do losango. Uma linha que volta para cima (laço) contorna pela esquerda. As **setas vêm ligadas**; desligue em "Mostrar setas".
+
+Para ajustar uma linha, clique nela: arraste as bolinhas das pontas para trocar o lado por onde ela sai ou chega, e o quadradinho do meio para mover o trecho do meio. "Voltar ao automático", no painel, desfaz esses ajustes.
+
+## Desfazer
+
+**Ctrl+Z** desfaz e **Ctrl+Y** refaz (Cmd no Mac), também pelos botões "Desfazer" e "Refazer". Vale para tudo o que muda o projeto: elementos, linhas, textos, cenários, abas, configurações, Novo projeto, Abrir projeto e Trazer abas. Um arraste ou uma digitação seguida num campo é um passo só. Dentro de um campo de texto, Ctrl+Z desfaz a digitação do próprio campo. A tecla Delete apaga o elemento ou a linha selecionada; os botões de excluir pedem um segundo clique.
 
 ## A linguagem do aluno
 
@@ -49,9 +57,9 @@ As linhas são desenhadas em **ângulo reto**: saem do meio dos lados do retâng
 
 ## Erros que o sistema aponta
 
-Antes de executar (marcados no diagrama): falta entrada ou saída, mais de uma saída, elemento solto, retângulo sem saída, losango sem saída, caminho que nunca chega na saída, texto inválido, `receber` repetido, variável usada antes de ser criada. Avisos não impedem a execução: losango com só uma saída, variável criada só em alguns caminhos, laço que nunca muda a condição.
+Antes de executar (marcados no diagrama): mais de uma saída, elemento solto, retângulo sem saída, losango sem saída, caminho que nunca chega na saída, texto inválido, `receber` repetido, variável usada antes de ser criada. Avisos não impedem a execução: losango com só uma saída, variável criada só em alguns caminhos, laço que nunca muda a condição.
 
-Durante a execução (a bolinha para no elemento):
+Ao clicar em Executar, se falta a entrada ou a saída, a execução é bloqueada e o painel diz o que falta. Durante a execução (a bolinha para no elemento):
 
 - **Cenário não mapeado**: o losango não tem a saída para o resultado.
 - **Possível loop infinito**: um laço passou de **100 voltas** (a contagem é por laço e recomeça quando o laço termina, então um laço dentro de outro funciona normalmente) ou a bolinha passou por 10.000 elementos.
@@ -67,11 +75,11 @@ Na aba **Cenários** do painel, cada cenário guarda os valores de entrada e a s
 
 ## Salvar, exportar e abrir
 
-- **Salvar projeto**: baixa `projeto.html` com todas as abas. O arquivo abre em qualquer navegador, é editável e mantém a animação.
+- **Salvar projeto**: grava o projeto (todas as abas) **no arquivo que está aberto**. Na primeira vez, ou se o HTML foi aberto com duplo clique, pergunta onde salvar; depois grava sempre no mesmo arquivo. Isso funciona no Chrome e no Edge; no Firefox o navegador não permite, então é baixado um `projeto.html` novo. O arquivo abre em qualquer navegador, é editável e mantém a animação.
 - **Exportar**: escolha as abas e o formato:
   - **HTML**: projeto só com as abas escolhidas;
   - **SVG** ou **PNG**: só o desenho, um arquivo por aba.
-- **Abrir projeto**: abre um `.html` salvo pela ferramenta no lugar do projeto atual (pede um segundo clique).
+- **Abrir projeto**: abre um `.html` salvo pela ferramenta no lugar do projeto atual (pede um segundo clique); os próximos "Salvar" gravam nesse arquivo.
 - **Trazer abas**: adiciona as abas de outro `.html` ao projeto atual, por exemplo para montar uma lista de exercícios.
 
 O editor também salva sozinho no navegador enquanto você trabalha.
@@ -104,7 +112,7 @@ Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
         { "id": "e3", "from": "n3", "to": "n4", "label": "true" },
         { "id": "e4", "from": "n3", "to": "n5", "label": "false" },
         { "id": "e5", "from": "n4", "to": "n6" },
-        { "id": "e6", "from": "n5", "to": "n6" }
+        { "id": "e6", "from": "n5", "to": "n6", "fromSide": "bottom", "toSide": "right" }
       ],
       "scenarios": [
         { "id": "s1", "name": "Menor de idade", "inputs": { "idade": "15" },
@@ -115,7 +123,7 @@ Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
 }
 ```
 
-`x` e `y` são o centro de cada elemento. Para gerar um arquivo que a ferramenta abre, substitua o conteúdo de `<script id="diagram-data" type="application/json">` em `dist/diagrama-de-atividades.html` pelo JSON, trocando `<` por `\u003c`.
+`x` e `y` são o centro de cada elemento. Nas linhas, `fromSide`/`toSide` (`top`, `right`, `bottom`, `left`) e `mid` (posição do trecho do meio) são opcionais; sem eles a rota é automática. Para gerar um arquivo que a ferramenta abre, substitua o conteúdo de `<script id="diagram-data" type="application/json">` em `dist/diagrama-de-atividades.html` pelo JSON, trocando `<` por `\u003c`.
 
 ## Estrutura do código
 
