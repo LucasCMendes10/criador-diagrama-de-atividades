@@ -31,6 +31,15 @@ Melhorias que ficaram para depois da v1. A maioria saiu da revisão final da v1 
 - [ ] **O teste de build não detecta funções com o mesmo nome** em arquivos diferentes de `src/`. Elas se sobrescreveriam em silêncio no arquivo único. Adicionar um teste que procure nomes de nível superior repetidos.
 - [ ] **Animação em laços longos** não foi testada no navegador, só no interpretador.
 
+## Desfazer e linhas editáveis (revisão da v3)
+
+- [ ] **Refazer volta para a aba de onde se desfez**, não para a aba onde a mudança aconteceu.
+- [ ] **Resultado de cenário desatualizado** depois de desfazer a edição do cenário (o selo de passou/falhou continua).
+- [ ] **Soltar a ponta de uma linha longe do elemento** ainda troca o lado; falta um limite de distância e uma prévia do lado escolhido.
+- [ ] **Ajustar o trecho do meio de uma linha automática** fixa os lados dela e pode mudar o lado de outras linhas automáticas do mesmo elemento.
+- [ ] **Erros ao salvar no mesmo arquivo**: falha de gravação não descarta o arquivo temporário do Chrome (`.crswap`), e erros da janela de abrir que não são cancelamento aparecem como "não é um projeto".
+- [ ] **Linha de volta de um laço** usa o lado direito sem conferir se ele está ocupado.
+
 ## Linhas e abas
 
 - [ ] **Seta da linha selecionada** continua cinza enquanto a linha fica amarela.
