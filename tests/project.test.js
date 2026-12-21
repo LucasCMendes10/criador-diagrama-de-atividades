@@ -193,3 +193,16 @@ test('aba nova começa vazia', () => {
   const p = createProject();
   assert.deepEqual(addTab(p).nodes, []);
 });
+
+test('lados escolhidos e trecho do meio sobrevivem a salvar e abrir', () => {
+  const p = createProject();
+  p.tabs[0].nodes.push({ id: 'n1', type: 'action', x: 0, y: 0 }, { id: 'n2', type: 'action', x: 0, y: 200 });
+  p.tabs[0].edges.push({ id: 'e1', from: 'n1', to: 'n2', fromSide: 'right', toSide: 'top', mid: 50 });
+  const back = deserializeProject(serializeProject(p));
+  assert.deepEqual(back.tabs[0].edges[0], { id: 'e1', from: 'n1', to: 'n2', fromSide: 'right', toSide: 'top', mid: 50 });
+  const bad = deserializeProject(JSON.stringify({
+    version: 2,
+    tabs: [{ id: 't1', name: 'a', nodes: [], edges: [{ id: 'e1', from: 'a', to: 'b', fromSide: 'meio', mid: 'x' }] }],
+  }));
+  assert.deepEqual(bad.tabs[0].edges[0], { id: 'e1', from: 'a', to: 'b' });
+});

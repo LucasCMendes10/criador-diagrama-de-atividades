@@ -127,6 +127,10 @@ function normalizeEdge(edge) {
   if (!isObject(edge) || !isId(edge.id) || !isId(edge.from) || !isId(edge.to)) throw new Error(NOT_A_PROJECT);
   const e = { id: edge.id, from: edge.from, to: edge.to };
   if (edge.label === 'true' || edge.label === 'false') e.label = edge.label;
+  const sides = ['top', 'right', 'bottom', 'left'];
+  if (sides.includes(edge.fromSide)) e.fromSide = edge.fromSide;
+  if (sides.includes(edge.toSide)) e.toSide = edge.toSide;
+  if (Number.isFinite(edge.mid)) e.mid = edge.mid;
   return e;
 }
 
