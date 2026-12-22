@@ -24,7 +24,8 @@ export function createInspector(el, store) {
   let currentKey = null;
 
   function selectionKey() {
-    const { nodeId, edgeId } = store.selection;
+    const { edgeId } = store.selection;
+    const nodeId = store.selectedNodeId;
     if (nodeId) {
       const node = getNode(store.get(), nodeId);
       return node ? `n:${node.id}:${node.type}:${node.verb ?? ''}:${store.mode}` : 'none';
@@ -39,7 +40,8 @@ export function createInspector(el, store) {
 
   function renderForm() {
     const d = store.get();
-    const { nodeId, edgeId } = store.selection;
+    const { edgeId } = store.selection;
+    const nodeId = store.selectedNodeId;
     const node = nodeId ? getNode(d, nodeId) : null;
     const edge = edgeId ? d.edges.find((e) => e.id === edgeId) : null;
     const disabled = store.mode !== 'edit' ? 'disabled' : '';
@@ -130,7 +132,7 @@ export function createInspector(el, store) {
   function renderIssues() {
     const box = el.querySelector('#insp-issues');
     if (!box) return;
-    const { nodeId } = store.selection;
+    const nodeId = store.selectedNodeId;
     const issues = nodeId && store.mode === 'edit' ? store.issues.filter((i) => i.nodeId === nodeId) : [];
     box.innerHTML = issues.length
       ? `<h3>Problemas</h3><ul class="issue-list">${issues.map((i) => html`<li class="${i.severity}">${i.message}</li>`).join('')}</ul>`

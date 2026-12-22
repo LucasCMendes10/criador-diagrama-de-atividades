@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createDiagram, addNode, updateNode, removeNode, removeEdge, getNode, outgoing, incoming,
   newEdgeLabel, connect, connectionMessage, addScenario, updateScenario, removeScenario,
+  removeNodes, copyNodes, pasteClip, clipBounds,
 } from '../src/model/diagram.js';
 
 function setup() {
@@ -148,4 +149,79 @@ test('cenários: adicionar, atualizar, remover', () => {
   assert.equal(d.scenarios[0].name, 'Menor de idade');
   removeScenario(d, s.id);
   assert.deepEqual(d.scenarios, []);
+});
+
+function fluxo() {
+  const d = createDiagram();
+  const s = addNode(d, 'start', { x: 0, y: 0 });
+  const a = addNode(d, 'action', { x: 0, y: 100, verb: 'exibir', text: '1' });
+  const c = addNode(d, 'decision', { x: 0, y: 200, condition: 'x > 1' });
+  const e = addNode(d, 'end', { x: 0, y: 300 });
+  connect(d, s.id, a.id);
+  connect(d, a.id, c.id);
+  connect(d, c.id, e.id, 'true');
+  d.edges[1].fromSide = 'bottom';
+  d.edges[1].mid = 50;
+  return { d, s, a, c, e };
+}
+
+test('removeNodes tira nós e linhas ligadas', () => {
+  const { d, a, c } = fluxo();
+  removeNodes(d, [a.id, c.id]);
+  assert.equal(d.nodes.length, 2);
+  assert.equal(d.edges.length, 0);
+});
+
+test('copyNodes leva só linhas internas', () => {
+  const { d, a, c } = fluxo();
+  const clip = copyNodes(d, [a.id, c.id]);
+  assert.deepEqual(clip.nodes.map((n) => n.id), [a.id, c.id]);
+  assert.equal(clip.edges.length, 1);
+  clip.nodes[0].x = 999;
+  assert.equal(a.x, 0);
+});
+
+test('pasteClip cria ids novos e desloca', () => {
+  const { d, a, c } = fluxo();
+  const clip = copyNodes(d, [a.id, c.id]);
+  const { nodeIds, skippedEnd } = pasteClip(d, clip, { dx: 24, dy: 24 });
+  assert.equal(skippedEnd, false);
+  assert.equal(nodeIds.length, 2);
+  assert.equal(new Set(d.nodes.map((n) => n.id)).size, 6);
+  const pasted = nodeIds.map((id) => getNode(d, id));
+  assert.deepEqual(pasted.map((n) => [n.x, n.y]), [[24, 124], [24, 224]]);
+  const edge = d.edges.find((e) => e.from === nodeIds[0]);
+  assert.equal(edge.to, nodeIds[1]);
+});
+
+test('pasteClip mantém label e lados e remove mid', () => {
+  const { d, a, c, e } = fluxo();
+  const { nodeIds } = pasteClip(d, copyNodes(d, [a.id, c.id]), { dx: 0, dy: 0 });
+  const inner = d.edges.find((x) => x.from === nodeIds[0]);
+  assert.equal(inner.fromSide, 'bottom');
+  assert.equal('mid' in inner, false);
+  const d2 = createDiagram();
+  const { nodeIds: ids2 } = pasteClip(d2, copyNodes(d, [c.id, e.id]), { dx: 0, dy: 0 });
+  assert.equal(d2.edges[0].label, 'true');
+  assert.equal(ids2.length, 2);
+});
+
+test('pasteClip não cola segunda saída nem as linhas dela', () => {
+  const { d, c, e } = fluxo();
+  const { nodeIds, skippedEnd } = pasteClip(d, copyNodes(d, [c.id, e.id]), { dx: 24, dy: 0 });
+  assert.equal(skippedEnd, true);
+  assert.equal(nodeIds.length, 1);
+  assert.equal(d.nodes.filter((n) => n.type === 'end').length, 1);
+  assert.equal(d.edges.filter((x) => x.from === nodeIds[0]).length, 0);
+});
+
+test('pasteClip cola entrada repetida', () => {
+  const { d, s } = fluxo();
+  pasteClip(d, copyNodes(d, [s.id]), { dx: 24, dy: 0 });
+  assert.equal(d.nodes.filter((n) => n.type === 'start').length, 2);
+});
+
+test('clipBounds dá o canto superior esquerdo do grupo', () => {
+  const { d, a, c } = fluxo();
+  assert.deepEqual(clipBounds(copyNodes(d, [a.id, c.id])), { minX: -80, minY: 72 });
 });

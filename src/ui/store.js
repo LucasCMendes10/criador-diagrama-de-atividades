@@ -41,7 +41,7 @@ export function createStore(project, { now = () => Date.now() } = {}) {
   function restore(step) {
     store.project = step.project;
     store.fileHandle = step.fileHandle;
-    store.selection = { nodeId: null, edgeId: null };
+    store.selection = { nodeIds: [], edgeId: null };
     lastGroup = null;
     revalidate();
     emit('history');
@@ -49,7 +49,7 @@ export function createStore(project, { now = () => Date.now() } = {}) {
 
   const store = {
     project,
-    selection: { nodeId: null, edgeId: null },
+    selection: { nodeIds: [], edgeId: null },
     issues: [],
     mode: 'edit',
     fileHandle: null,
@@ -85,7 +85,7 @@ export function createStore(project, { now = () => Date.now() } = {}) {
       fn(store.project);
       settle();
       const changedTab = store.project.activeTabId !== before;
-      if (changedTab) store.selection = { nodeId: null, edgeId: null };
+      if (changedTab) store.selection = { nodeIds: [], edgeId: null };
       revalidate();
       emit(changedTab ? 'tab' : 'project');
     },
@@ -120,7 +120,7 @@ export function createStore(project, { now = () => Date.now() } = {}) {
     setActiveTab(id) {
       if (store.mode === 'run' || id === store.project.activeTabId) return;
       setActiveTab(store.project, id);
-      store.selection = { nodeId: null, edgeId: null };
+      store.selection = { nodeIds: [], edgeId: null };
       lastGroup = null;
       revalidate();
       emit('tab');
@@ -131,14 +131,21 @@ export function createStore(project, { now = () => Date.now() } = {}) {
       record(null);
       store.project = next;
       if ('fileHandle' in opts) store.fileHandle = opts.fileHandle ?? null;
-      store.selection = { nodeId: null, edgeId: null };
+      store.selection = { nodeIds: [], edgeId: null };
       store.issues = issues;
       emit('replace');
     },
 
-    setSelection(sel) {
-      store.selection = { nodeId: null, edgeId: null, ...sel };
+    // sel: { nodeIds } | { nodeId } | { edgeId } | {} (nada selecionado).
+    setSelection(sel = {}) {
+      const nodeIds = sel.nodeIds ? [...new Set(sel.nodeIds)] : sel.nodeId ? [sel.nodeId] : [];
+      store.selection = { nodeIds: sel.edgeId ? [] : nodeIds, edgeId: sel.edgeId ?? null };
       emit('selection');
+    },
+
+    // Id do elemento selecionado quando há exatamente um; senão null.
+    get selectedNodeId() {
+      return store.selection.nodeIds.length === 1 ? store.selection.nodeIds[0] : null;
     },
 
     setMode(mode) {

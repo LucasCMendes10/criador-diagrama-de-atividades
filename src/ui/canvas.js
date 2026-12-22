@@ -1,5 +1,5 @@
 import { nodeSize, nodePort, computeRoutes } from './geometry.js';
-import { getNode, removeNode, removeEdge } from '../model/diagram.js';
+import { getNode, removeNodes, removeEdge } from '../model/diagram.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const GRID = 12;
@@ -137,7 +137,7 @@ export function createCanvas(svg, store) {
     }
     for (const node of d.nodes) {
       const g = renderNodeShape(node);
-      if (store.selection.nodeId === node.id) g.classList.add('selected');
+      if (store.selection.nodeIds.includes(node.id)) g.classList.add('selected');
       if (store.mode === 'edit' && severityByNode.has(node.id)) g.classList.add(`issue-${severityByNode.get(node.id)}`);
       const hl = highlights.get(node.id);
       if (hl) g.classList.add(hl);
@@ -281,10 +281,10 @@ export function createCanvas(svg, store) {
     if (ev.key !== 'Delete') return; // Backspace não apaga: é fácil apertar sem querer
     if (ev.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (store.mode !== 'edit') return;
-    const { nodeId, edgeId } = store.selection;
-    if (nodeId) {
+    const { nodeIds, edgeId } = store.selection;
+    if (nodeIds.length) {
       ev.preventDefault();
-      store.update((d) => removeNode(d, nodeId));
+      store.update((d) => removeNodes(d, nodeIds));
       store.setSelection({});
     } else if (edgeId) {
       ev.preventDefault();

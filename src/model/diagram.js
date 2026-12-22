@@ -59,6 +59,54 @@ export function removeNode(d, id) {
   d.edges = d.edges.filter((e) => e.from !== id && e.to !== id);
 }
 
+export function removeNodes(d, ids) {
+  const gone = new Set(ids);
+  d.nodes = d.nodes.filter((n) => !gone.has(n.id));
+  d.edges = d.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
+}
+
+// Cópia dos nós escolhidos e das linhas que ligam dois deles (linhas para fora ficam de fora).
+export function copyNodes(d, ids) {
+  const keep = new Set(ids);
+  return structuredClone({
+    nodes: d.nodes.filter((n) => keep.has(n.id)),
+    edges: d.edges.filter((e) => keep.has(e.from) && keep.has(e.to)),
+  });
+}
+
+// Canto superior esquerdo do grupo copiado.
+export function clipBounds(clip) {
+  let minX = Infinity;
+  let minY = Infinity;
+  for (const n of clip.nodes) {
+    const { w, h } = clampSize(n.type, n.w, n.h);
+    minX = Math.min(minX, n.x - w / 2);
+    minY = Math.min(minY, n.y - h / 2);
+  }
+  return Number.isFinite(minX) ? { minX, minY } : { minX: 0, minY: 0 };
+}
+
+// Cola uma cópia com ids novos, deslocada de dx/dy. Se a aba já tem círculo de saída,
+// o do grupo (e as linhas dele) não é colado: skippedEnd = true.
+export function pasteClip(d, clip, { dx = 0, dy = 0 } = {}) {
+  const hasEnd = d.nodes.some((n) => n.type === 'end');
+  const idMap = new Map();
+  let skippedEnd = false;
+  for (const src of clip.nodes) {
+    if (src.type === 'end' && hasEnd) { skippedEnd = true; continue; }
+    const node = { ...structuredClone(src), id: nextId(d.nodes, 'n'), x: src.x + dx, y: src.y + dy };
+    d.nodes.push(node);
+    idMap.set(src.id, node.id);
+  }
+  for (const src of clip.edges) {
+    if (!idMap.has(src.from) || !idMap.has(src.to)) continue;
+    const edge = { ...structuredClone(src), id: nextId(d.edges, 'e'), from: idMap.get(src.from), to: idMap.get(src.to) };
+    delete edge.mid;
+    d.edges.push(edge);
+  }
+  return { nodeIds: [...idMap.values()], skippedEnd };
+}
+
 export function removeEdge(d, id) {
   d.edges = d.edges.filter((e) => e.id !== id);
 }

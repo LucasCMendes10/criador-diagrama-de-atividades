@@ -118,7 +118,7 @@ function main() {
   });
 
   store.subscribe((reason) => {
-    if (reason === 'selection' && (store.selection.nodeId || store.selection.edgeId) && store.mode === 'edit') {
+    if (reason === 'selection' && (store.selection.nodeIds.length || store.selection.edgeId) && store.mode === 'edit') {
       selectTab('element');
     }
     if (reason === 'replace' || reason === 'history') arrows.checked = store.settings.showArrows;

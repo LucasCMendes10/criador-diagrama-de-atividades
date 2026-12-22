@@ -16,7 +16,7 @@ test('replace com projeto quebrado não troca o projeto atual', () => {
   assert.deepEqual(reasons, []);
 });
 
-import { addNode } from '../src/model/diagram.js';
+import { addNode, removeNodes } from '../src/model/diagram.js';
 import { addTab } from '../src/model/project.js';
 
 function clockStore() {
@@ -138,7 +138,38 @@ test('desfazer limpa a seleção', () => {
   store.update((d) => addNode(d, 'action'));
   store.setSelection({ nodeId: 'n1' });
   store.undo();
-  assert.deepEqual(store.selection, { nodeId: null, edgeId: null });
+  assert.deepEqual(store.selection, { nodeIds: [], edgeId: null });
+});
+
+test('setSelection com nodeId vira lista', () => {
+  const { store } = clockStore();
+  store.setSelection({ nodeId: 'n1' });
+  assert.deepEqual(store.selection, { nodeIds: ['n1'], edgeId: null });
+  assert.equal(store.selectedNodeId, 'n1');
+});
+
+test('selecionar linha limpa nós', () => {
+  const { store } = clockStore();
+  store.setSelection({ nodeIds: ['n1', 'n2'] });
+  store.setSelection({ edgeId: 'e1' });
+  assert.deepEqual(store.selection, { nodeIds: [], edgeId: 'e1' });
+});
+
+test('selectedNodeId só com um nó', () => {
+  const { store } = clockStore();
+  store.setSelection({ nodeIds: ['n1', 'n2'] });
+  assert.equal(store.selectedNodeId, null);
+  store.setSelection({});
+  assert.equal(store.selectedNodeId, null);
+});
+
+test('apagar vários é um passo de desfazer', () => {
+  const { store } = clockStore();
+  store.update((d) => { addNode(d, 'action'); addNode(d, 'action'); addNode(d, 'action'); });
+  store.update((d) => removeNodes(d, ['n1', 'n2']));
+  assert.equal(nodeCount(store), 1);
+  store.undo();
+  assert.equal(nodeCount(store), 3);
 });
 
 test('arraste é um passo só, mesmo com pausa longa no meio', () => {
