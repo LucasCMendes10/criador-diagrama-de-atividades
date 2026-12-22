@@ -144,6 +144,68 @@ export function routeEdge(from, to, opts = {}) {
   return { points: dedupe(points), exitSide, entrySide, middle };
 }
 
+// ---- Desvio de elementos no caminho ----
+
+const OBSTACLE_PAD = 8; // folga em volta dos outros elementos
+const DETOUR_GAP = 20; // distância do trecho do meio até o elemento contornado
+
+function boxOf(node, pad) {
+  const { w, h } = nodeSize(node);
+  return { l: node.x - w / 2 - pad, r: node.x + w / 2 + pad, t: node.y - h / 2 - pad, b: node.y + h / 2 + pad };
+}
+
+// Trecho reto atravessa o interior da caixa? (encostar na borda não conta)
+function segmentHits(p, q, box) {
+  if (p.y === q.y) return p.y > box.t && p.y < box.b && Math.max(p.x, q.x) > box.l && Math.min(p.x, q.x) < box.r;
+  return p.x > box.l && p.x < box.r && Math.max(p.y, q.y) > box.t && Math.min(p.y, q.y) < box.b;
+}
+
+// Caixas que a rota atravessa: outros elementos (com folga) e os próprios origem e destino
+// (sem folga: a linha nasce e chega na borda deles, mas não pode voltar por dentro).
+function hitBoxes(points, boxes) {
+  const hit = [];
+  for (const box of boxes) {
+    for (let i = 1; i < points.length; i++) {
+      if (segmentHits(points[i - 1], points[i], box)) { hit.push(box); break; }
+    }
+  }
+  return hit;
+}
+
+function routeLength(points) {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) total += Math.abs(points[i].x - points[i - 1].x) + Math.abs(points[i].y - points[i - 1].y);
+  return total + points.length * 12; // cada dobra custa um pouco: prefere rotas mais simples
+}
+
+// Rota automática que atravessa algum elemento: tenta outros lados e outras posições do trecho
+// do meio e fica com a mais curta que não atravessa nada; sem alternativa, mantém a original.
+function avoidObstacles(route, from, to, nodes, allowed) {
+  const boxes = nodes
+    .filter((n) => n.id !== from.id && n.id !== to.id)
+    .map((n) => boxOf(n, OBSTACLE_PAD))
+    .concat([boxOf(from, 0), boxOf(to, 0)]);
+  const hits = hitBoxes(route.points, boxes);
+  if (hits.length === 0) return route;
+  const mids = [null];
+  for (const box of boxes.slice(0, -2)) {
+    mids.push(box.t - DETOUR_GAP, box.b + DETOUR_GAP, box.l - DETOUR_GAP, box.r + DETOUR_GAP);
+  }
+  let best = null;
+  for (const exitSide of allowed.exits) {
+    for (const entrySide of allowed.entries) {
+      for (const mid of mids) {
+        const candidate = routeEdge(from, to, { exitSide, entrySide, mid });
+        if (mid !== null && !candidate.middle) continue;
+        if (hitBoxes(candidate.points, boxes).length) continue;
+        const cost = routeLength(candidate.points);
+        if (!best || cost < best.cost) best = { route: candidate, cost };
+      }
+    }
+  }
+  return best ? best.route : route;
+}
+
 // Lados livres de um elemento, do mais perto ao mais longe do ponto de referência.
 function sidesByDistance(node, toward) {
   return [...SIDES].sort((a, b) => {
@@ -164,8 +226,19 @@ export function computeRoutes(d) {
   const setOf = (map, id) => (map.has(id) ? map.get(id) : map.set(id, new Set()).get(id));
   const routes = new Map();
 
-  const place = (edge, from, to, opts) => {
-    const route = routeEdge(from, to, { ...opts, mid: edge.mid });
+  // auto: rota escolhida pela ferramenta (pode desviar de elementos no caminho).
+  const place = (edge, from, to, opts, auto = false) => {
+    let route = routeEdge(from, to, { ...opts, mid: edge.mid });
+    if (auto) {
+      const fromExits = setOf(exits, from.id);
+      const fromEntries = setOf(entries, from.id);
+      const toExits = setOf(exits, to.id);
+      const allowed = {
+        exits: SIDES.filter((sd) => !fromEntries.has(sd) && !(from.type === 'decision' && fromExits.has(sd))),
+        entries: SIDES.filter((sd) => !toExits.has(sd)),
+      };
+      route = avoidObstacles(route, from, to, d.nodes, allowed);
+    }
     setOf(exits, from.id).add(route.exitSide);
     setOf(entries, to.id).add(route.entrySide);
     routes.set(edge.id, { ...route, labelAt: pointAlong(route.points, 0.5) });
@@ -211,7 +284,7 @@ export function computeRoutes(d) {
     if (toExits.has(entrySide)) {
       entrySide = sidesByDistance(to, from).find((sd) => !toExits.has(sd)) ?? entrySide;
     }
-    place(edge, from, to, { exitSide, entrySide });
+    place(edge, from, to, { exitSide, entrySide }, true);
   }
 
   for (const edge of backEdges) {
@@ -219,7 +292,7 @@ export function computeRoutes(d) {
     const to = byId.get(edge.to);
     const busy = (id, side) => setOf(exits, id).has(side) || setOf(entries, id).has(side);
     const side = busy(to.id, 'left') || busy(from.id, 'left') ? 'right' : 'left';
-    place(edge, from, to, { exitSide: side, entrySide: side });
+    place(edge, from, to, { exitSide: side, entrySide: side }, true);
   }
   return routes;
 }

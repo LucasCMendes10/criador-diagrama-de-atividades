@@ -284,3 +284,56 @@ test('nodesInRect pega quem toca o retângulo', () => {
   assert.deepEqual(nodesInRect(nodes, { x1: -100, y1: -100, x2: 500, y2: 100 }), ['a', 'b']);
   assert.deepEqual(nodesInRect(nodes, { x1: 100, y1: -10, x2: 300, y2: 10 }), []);
 });
+
+// Caixa do elemento atravessada por algum trecho da rota?
+function crosses(points, node, pad = 8) {
+  const { w, h } = nodeSize(node);
+  const l = node.x - w / 2 - pad; const r = node.x + w / 2 + pad;
+  const t = node.y - h / 2 - pad; const b = node.y + h / 2 + pad;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i - 1]; const q = points[i];
+    if (p.y === q.y && p.y > t && p.y < b && Math.max(p.x, q.x) > l && Math.min(p.x, q.x) < r) return true;
+    if (p.x === q.x && p.x > l && p.x < r && Math.max(p.y, q.y) > t && Math.min(p.y, q.y) < b) return true;
+  }
+  return false;
+}
+
+test('linha automática desvia de um elemento no caminho', () => {
+  const d = {
+    nodes: [
+      { id: 'a', type: 'action', x: 0, y: 0 },
+      { id: 'b', type: 'action', x: 0, y: 400 },
+      { id: 'c', type: 'action', x: 0, y: 200 },
+    ],
+    edges: [{ id: 'e1', from: 'a', to: 'b' }],
+  };
+  const r = computeRoutes(d).get('e1');
+  assert.equal(crosses(r.points, d.nodes[2]), false);
+  assertOrthogonal(r.points);
+});
+
+test('linha automática ao lado desvia de um elemento no meio', () => {
+  const d = {
+    nodes: [
+      { id: 'a', type: 'action', x: 0, y: 0 },
+      { id: 'b', type: 'action', x: 600, y: 0 },
+      { id: 'c', type: 'decision', x: 300, y: 0 },
+    ],
+    edges: [{ id: 'e1', from: 'a', to: 'b' }],
+  };
+  const r = computeRoutes(d).get('e1');
+  assert.equal(crosses(r.points, d.nodes[2]), false);
+  assertOrthogonal(r.points);
+});
+
+test('linha ajustada à mão não desvia', () => {
+  const d = {
+    nodes: [
+      { id: 'a', type: 'action', x: 0, y: 0 },
+      { id: 'b', type: 'action', x: 0, y: 400 },
+      { id: 'c', type: 'action', x: 0, y: 200 },
+    ],
+    edges: [{ id: 'e1', from: 'a', to: 'b', fromSide: 'bottom', toSide: 'top' }],
+  };
+  assert.deepEqual(xy(computeRoutes(d).get('e1').points), [[0, 32], [0, 368]]);
+});
