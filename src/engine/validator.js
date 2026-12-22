@@ -105,16 +105,43 @@ function checkTexts(d, issues) {
   }
 }
 
+// Caminho que não chega na saída: marca só onde ele quebra, e não tudo o que vem antes.
+// Entre os elementos travados (alcançáveis e sem caminho até a saída), os "fundos" são os grupos
+// de onde a bolinha não sai para outro elemento travado: um beco sem saída (já tem erro próprio)
+// ou um laço fechado (marca os losangos dele, ou todos se não houver losango).
 function checkPaths(d, issues, reachable) {
   const ends = d.nodes.filter((n) => n.type === 'end').map((n) => n.id);
   if (ends.length === 0) return;
   const canFinish = reachingTo(d, ends);
+  const stuck = new Set([...reachable].filter((id) => !canFinish.has(id)));
+  if (stuck.size === 0) return;
   const flagged = new Set(issues.filter((i) => i.code === 'ACTION_NO_EXIT' || i.code === 'DECISION_NO_EXIT').map((i) => i.nodeId));
-  for (const id of reachable) {
-    if (!canFinish.has(id) && !flagged.has(id)) {
-      issues.push(issueError('NO_PATH_TO_END',
-        'Daqui a bolinha nunca chega num círculo vermelho de saída', id));
+  const byId = new Map(d.nodes.map((n) => [n.id, n]));
+  for (const component of stronglyConnected(d, stuck)) {
+    const members = new Set(component);
+    const leavesToStuck = component.some((id) => outgoing(d, id).some((e) => stuck.has(e.to) && !members.has(e.to)));
+    if (leavesToStuck) continue; // o problema está mais adiante
+    const loop = component.length > 1 || outgoing(d, component[0]).some((e) => e.to === component[0]);
+    if (!loop) {
+      if (!flagged.has(component[0])) {
+        issues.push(issueError('NO_PATH_TO_END', 'Daqui a bolinha nunca chega num círculo vermelho de saída', component[0]));
+      }
+      continue;
     }
+    const decisions = component.filter((id) => byId.get(id).type === 'decision');
+    for (const id of decisions.length ? decisions : component) {
+      issues.push(issueError('NO_PATH_TO_END', 'Este laço nunca deixa a bolinha chegar na saída', id));
+    }
+  }
+}
+
+// Elementos ligados que nenhum caminho da entrada alcança: a bolinha nunca passa por eles.
+function checkReachability(d, issues, reachable) {
+  const isolated = new Set(issues.filter((i) => i.code === 'ISOLATED').map((i) => i.nodeId));
+  for (const node of d.nodes) {
+    if (reachable.has(node.id) || isolated.has(node.id)) continue;
+    issues.push(issueWarning('UNREACHABLE',
+      'A bolinha nunca passa por aqui: nenhum caminho da entrada chega neste elemento', node.id));
   }
 }
 
@@ -174,8 +201,8 @@ function checkVariables(d, issues, startId, reachable) {
   }
 }
 
-// Componentes fortemente conexos (Tarjan) para achar laços.
-function stronglyConnected(d) {
+// Componentes fortemente conexos (Tarjan) para achar laços; keep limita a um grupo de elementos.
+function stronglyConnected(d, keep = null) {
   let index = 0;
   const indices = new Map();
   const low = new Map();
@@ -190,6 +217,7 @@ function stronglyConnected(d) {
     stack.push(id);
     onStack.add(id);
     for (const e of outgoing(d, id)) {
+      if (keep && !keep.has(e.to)) continue;
       if (!indices.has(e.to)) {
         visit(e.to);
         low.set(id, Math.min(low.get(id), low.get(e.to)));
@@ -209,7 +237,10 @@ function stronglyConnected(d) {
     }
   }
 
-  for (const node of d.nodes) if (!indices.has(node.id)) visit(node.id);
+  for (const node of d.nodes) {
+    if (keep && !keep.has(node.id)) continue;
+    if (!indices.has(node.id)) visit(node.id);
+  }
   return components;
 }
 
@@ -241,6 +272,7 @@ export function validate(d) {
   if (starts.length === 1) {
     const reachable = reachableFrom(d, [starts[0].id]);
     checkPaths(d, issues, reachable);
+    checkReachability(d, issues, reachable);
     checkVariables(d, issues, starts[0].id, reachable);
   }
   checkLoops(d, issues);

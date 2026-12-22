@@ -102,9 +102,51 @@ test('ciclo sem saída é erro NO_PATH_TO_END', () => {
     },
     edges: [['s', 'a'], ['a', 'b'], ['b', 'a', 'true'], ['z', 'f']],
   });
-  const issues = codes(validate(d));
-  assert.ok(issues.includes('NO_PATH_TO_END@a'));
-  assert.ok(issues.includes('NO_PATH_TO_END@b'));
+  const issues = validate(d);
+  const list = codes(issues);
+  assert.ok(list.includes('NO_PATH_TO_END@b'));
+  assert.ok(!list.includes('NO_PATH_TO_END@a'));
+  assert.equal(issues.find((i) => i.code === 'NO_PATH_TO_END').message, 'Este laço nunca deixa a bolinha chegar na saída');
+  const z = issues.find((i) => i.nodeId === 'z');
+  assert.equal(z.code, 'UNREACHABLE');
+  assert.equal(z.severity, 'warning');
+});
+
+test('beco sem saída não pinta o caminho anterior', () => {
+  const d = build({
+    nodes: { s: start(), a: exibir('"a"'), b: exibir('"b"'), f: end() },
+    edges: [['s', 'a'], ['a', 'b']],
+  });
+  d.nodes.find((n) => n.id === 'f').x = 0;
+  const list = codes(validate(d));
+  assert.ok(list.includes('ACTION_NO_EXIT@b'));
+  assert.ok(!list.some((c) => c.startsWith('NO_PATH_TO_END')));
+});
+
+test('laço sem losango marca todos os elementos dele', () => {
+  const d = build({
+    nodes: { s: start(), a: exibir('"a"'), b: exibir('"b"'), f: end() },
+    edges: [['s', 'a'], ['a', 'b'], ['b', 'a']],
+  });
+  const list = codes(validate(d));
+  assert.ok(list.includes('NO_PATH_TO_END@a'));
+  assert.ok(list.includes('NO_PATH_TO_END@b'));
+  assert.ok(!list.includes('NO_PATH_TO_END@s'));
+});
+
+test('elemento ligado mas fora do caminho da entrada é aviso UNREACHABLE', () => {
+  const d = idadeDiagram();
+  d.nodes.push({ id: 'x', type: 'action', verb: 'exibir', text: '"x"', x: 0, y: 0 });
+  d.edges.push({ id: 'ex', from: 'x', to: d.nodes.find((n) => n.type === 'end').id });
+  const issues = validate(d);
+  assert.deepEqual(codes(issues), ['UNREACHABLE@x']);
+  assert.equal(issues[0].message, 'A bolinha nunca passa por aqui: nenhum caminho da entrada chega neste elemento');
+  assert.equal(hasErrors(issues), false);
+});
+
+test('diagramas corretos continuam sem problemas', () => {
+  assert.deepEqual(codes(validate(idadeDiagram())), []);
+  assert.deepEqual(codes(validate(contadorDiagram())), []);
 });
 
 test('receber duplicado', () => {
