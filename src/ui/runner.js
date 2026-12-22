@@ -57,12 +57,15 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
       <label for="run-speed">Velocidade da bolinha</label>
       <input type="range" id="run-speed" min="200" max="2000" step="100" value="${2200 - speed}">
     </div>
+    <section class="output-console" aria-labelledby="run-output-title">
+      <h3 id="run-output-title">Saída do programa</h3>
+      <ol class="output-log" id="run-output" aria-live="polite"></ol>
+      <p class="output-empty">O que o fluxo exibir aparece aqui.</p>
+    </section>
     <div id="run-status"></div>
     <h3>Variáveis</h3>
     <table class="var-table"><thead><tr><th>Nome</th><th>Valor</th><th>Tipo</th></tr></thead><tbody id="run-vars"></tbody></table>
-    <p class="hint" id="run-vars-empty">Nenhuma variável criada ainda.</p>
-    <h3>Saída</h3>
-    <ol class="output-log" id="run-output"></ol>`;
+    <p class="hint" id="run-vars-empty">Nenhuma variável criada ainda.</p>`;
 
   const useForm = el.querySelector('#run-use-form');
   const formBox = el.querySelector('#run-form');
@@ -232,7 +235,9 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     }
 
     clearBoard();
+    hideOutputCard();
     outputLog.replaceChildren();
+    const outputs = [];
     renderVars(new Map());
     setStatus('info', 'Executando…');
     session = { cancelled: false, askCancel: null };
@@ -263,7 +268,9 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
           if (ev.output !== undefined) {
             const li = document.createElement('li');
             li.textContent = ev.output;
+            li.className = 'fresh';
             outputLog.append(li);
+            outputs.push(ev.output);
             outputLog.scrollTop = outputLog.scrollHeight;
             const b = bubble(node, ev.output);
             setTimeout(() => b.remove(), Math.max(1500, speed * 2));
@@ -291,12 +298,47 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
       }
     } finally {
       if (final?.type === 'stopped') setStatus('info', 'Execução interrompida.');
+      if (final && final.type !== 'stopped' && outputs.length) showOutputCard(outputs, final.type === 'error');
       session = null;
       startBtn.disabled = false;
       stopBtn.disabled = true;
       store.setMode('edit');
     }
     return final;
+  }
+
+  // Cartão sobre o quadro com o que o programa exibiu (aparece ao terminar).
+  const outputCard = document.getElementById('output-card');
+  function hideOutputCard() {
+    if (outputCard) { outputCard.hidden = true; outputCard.replaceChildren(); }
+  }
+  function showOutputCard(lines, withError) {
+    if (!outputCard) return;
+    const head = document.createElement('div');
+    head.className = 'output-card-head';
+    const title = document.createElement('strong');
+    title.textContent = withError ? 'Saída do programa (parou com erro)' : 'Saída do programa';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'output-card-close';
+    close.setAttribute('aria-label', 'Fechar');
+    close.textContent = '×';
+    close.addEventListener('click', hideOutputCard);
+    head.append(title, close);
+    const list = document.createElement('ol');
+    if (lines.length > 5) {
+      const more = document.createElement('li');
+      more.className = 'more';
+      more.textContent = `… ${lines.length - 5} ${lines.length - 5 === 1 ? 'linha antes' : 'linhas antes'}`;
+      list.append(more);
+    }
+    for (const line of lines.slice(-5)) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      list.append(li);
+    }
+    outputCard.replaceChildren(head, list);
+    outputCard.hidden = false;
   }
 
   function stop() {
@@ -313,6 +355,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     if (reason === 'project' || reason === 'history') {
       for (const id of formsByTab.keys()) if (!store.project.tabs.some((t) => t.id === id)) formsByTab.delete(id);
     }
+    if (['diagram', 'tab', 'replace', 'history'].includes(reason) && !session) hideOutputCard();
     if ((reason === 'tab' || reason === 'replace' || reason === 'history') && !session) {
       // O painel mostra só a execução da aba atual.
       setStatus('', '');

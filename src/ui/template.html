@@ -17,6 +17,16 @@
     </div>
     <label class="check"><input type="checkbox" id="toggle-arrows"> Mostrar setas</label>
     <div class="spacer"></div>
+    <div class="run-toggles" role="group" aria-label="Painéis">
+      <button type="button" class="big-toggle toggle-run" id="btn-run-panel" aria-pressed="false" aria-controls="side-panel" title="Executar o fluxo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><span>Executar</span>
+      </button>
+      <button type="button" class="big-toggle toggle-bug" id="btn-scenarios-panel" aria-pressed="false" aria-controls="side-panel" title="Cenários de teste">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="12" cy="14" rx="5.5" ry="6.5"/><path d="M12 7.5v13M9 6.5a3 3 0 0 1 6 0M6.5 11H3.5M6.5 15H3M7 19l-2.5 2M17.5 11h3M17.5 15H21M17 19l2.5 2M8.5 4 7 2.5M15.5 4 17 2.5"/>
+        </svg><span>Cenários</span>
+      </button>
+    </div>
     <h1 class="title">Diagrama de atividades</h1>
   </header>
   <main class="workspace">
@@ -50,16 +60,15 @@
         Lembretes: variáveis sem acento e sem começar com número; decimais com ponto (3.5); <code>n1 + n2 / 2</code> divide só o n2.</div>
       <div class="issues-summary" id="issues-summary" aria-live="polite"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="output-card" id="output-card" hidden aria-live="polite"></div>
     </section>
     <nav class="sheet-tabs" id="sheet-tabs" role="tablist" aria-label="Abas de diagramas"></nav>
     </div>
-    <aside class="side">
-      <nav class="tabs" role="tablist" aria-label="Painéis">
-        <button type="button" role="tab" class="tab" data-tab="run" aria-selected="true">Executar</button>
-        <button type="button" role="tab" class="tab" data-tab="scenarios" aria-selected="false">Cenários</button>
-      </nav>
-      <section class="panel" id="panel-run" data-panel="run"></section>
-      <section class="panel" id="panel-scenarios" data-panel="scenarios" hidden></section>
+    <aside class="side" id="side-panel" hidden>
+      <div class="panel-resizer" role="separator" aria-orientation="vertical" aria-label="Largura do painel" tabindex="0"
+        title="Arraste para mudar a largura"></div>
+      <section class="panel" id="panel-run" data-panel="run" aria-label="Executar"></section>
+      <section class="panel" id="panel-scenarios" data-panel="scenarios" aria-label="Cenários" hidden></section>
     </aside>
   </main>
 </div>

@@ -10,21 +10,13 @@ import { installContextMenu } from './context-menu.js';
 import { createRunner } from './runner.js';
 import { createScenariosPanel } from './scenarios-panel.js';
 import { createTabsBar } from './tabs-bar.js';
-import { installPalette } from './layout.js';
+import { installPalette, createSidePanel } from './layout.js';
 import { loadInitialProject, installAutosave, installFileActions } from './export.js';
 import { boardIssues } from '../engine/validator.js';
 
 // Cópia da página antes de qualquer mudança no DOM: base da exportação em HTML.
 const PAGE_TEMPLATE = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
 
-export function selectTab(name) {
-  document.querySelectorAll('.tab').forEach((tab) => {
-    tab.setAttribute('aria-selected', String(tab.dataset.tab === name));
-  });
-  document.querySelectorAll('.panel').forEach((panel) => {
-    panel.hidden = panel.dataset.panel !== name;
-  });
-}
 
 // Mensagem do quadro: nada quando está tudo certo; com problemas, uma caixa maior.
 // Falta de entrada/saída não aparece aqui (só ao executar).
@@ -86,6 +78,11 @@ function main() {
   installContextMenu(canvas, store, clipboard);
   const elementDialog = createElementDialog(store);
   canvas.onNodeClick = (id) => elementDialog.open(id);
+  const sidePanel = createSidePanel(document.getElementById('side-panel'), {
+    run: document.getElementById('btn-run-panel'),
+    scenarios: document.getElementById('btn-scenarios-panel'),
+  });
+  const selectTab = (name) => sidePanel.show(name);
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
   createTabsBar(document.getElementById('sheet-tabs'), store);
@@ -119,10 +116,6 @@ function main() {
   const arrows = document.getElementById('toggle-arrows');
   arrows.checked = store.settings.showArrows;
   arrows.addEventListener('change', () => store.updateProject((p) => { p.settings.showArrows = arrows.checked; }));
-
-  document.querySelectorAll('.tab').forEach((tab) => {
-    tab.addEventListener('click', () => selectTab(tab.dataset.tab));
-  });
 
   store.subscribe((reason) => {
     if (reason === 'replace' || reason === 'history') arrows.checked = store.settings.showArrows;
