@@ -250,6 +250,20 @@ class LinhaDeComando(unittest.TestCase):
             aluno = montar.ler_projeto((Path(tmp) / 'Pode votar- (aluno).html').read_text(encoding='utf-8'))
             self.assertTrue(aluno['settings']['studentMode'])
 
+    def test_nao_sobrescreve_arquivo_existente(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            desc = Path(tmp) / 'd.json'
+            desc.write_text(json.dumps(votar(), ensure_ascii=False), encoding='utf-8')
+            self.rodar(str(desc), '--saida', tmp)
+            (Path(tmp) / 'Pode votar-.html').write_text('editado pelo professor', encoding='utf-8')
+            r = self.rodar(str(desc), '--saida', tmp)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual((Path(tmp) / 'Pode votar-.html').read_text(encoding='utf-8'), 'editado pelo professor')
+            self.assertTrue((Path(tmp) / 'Pode votar- (2).html').exists())
+            self.assertIn('Pode votar- (2).html', r.stdout)
+            r = self.rodar(str(desc), '--saida', tmp, '--sobrescrever')
+            self.assertNotEqual((Path(tmp) / 'Pode votar-.html').read_text(encoding='utf-8'), 'editado pelo professor')
+
     def test_descricao_com_erro_sai_com_1(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = votar()

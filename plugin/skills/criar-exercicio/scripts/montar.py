@@ -26,7 +26,7 @@ DADOS = re.compile(r'(<script id="diagram-data" type="application/json">)([\s\S]
 
 COLUNA = 240
 LINHA = 120
-X0, Y0, X_MIN = 360, 60, 120
+X0, Y0, X_MIN = 360, 60, 180  # X_MIN deixa espaço para o contorno dos laços à esquerda
 
 
 class ErroDescricao(Exception):
@@ -389,6 +389,7 @@ def main(argv=None):
     ap.add_argument('--aluno', action='store_true', help='versão do aluno (modo aluno, saídas esperadas escondidas)')
     ap.add_argument('--sem-diagrama', action='store_true', help='com --aluno: o aluno começa sem diagrama')
     ap.add_argument('--adicionar-a', help='acrescenta os exercícios como abas novas neste .html (grava um arquivo novo)')
+    ap.add_argument('--sobrescrever', action='store_true', help='grava por cima de um arquivo com o mesmo nome')
     ap.add_argument('--modelo', default=str(MODELO_PADRAO), help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
@@ -413,6 +414,12 @@ def main(argv=None):
             base = nome_de_arquivo(exercicios[0]['titulo']) if len(exercicios) == 1 else 'exercicios'
             nome = f'{base} (aluno).html' if args.aluno else f'{base}.html'
         destino = Path(args.saida) / nome
+        if not args.sobrescrever:
+            # Arquivo com o mesmo nome (talvez editado pelo professor) fica intacto: ganha " (2)".
+            n = 2
+            while destino.exists():
+                destino = Path(args.saida) / f'{Path(nome).stem} ({n}).html'
+                n += 1
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_text(embutir(modelo, projeto), encoding='utf-8')
     except ErroDescricao as erro:
