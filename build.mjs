@@ -11,6 +11,7 @@ const ORDER = [
   'lang/evaluator.js',
   'model/diagram.js',
   'model/project.js',
+  'rule/markdown.js',
   'engine/analysis.js',
   'engine/validator.js',
   'engine/loops.js',
