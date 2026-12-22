@@ -39,10 +39,12 @@ export function createRulePanel(el, store) {
     editor.dataset.placeholder = locked ? RULE_EMPTY_STUDENT : RULE_PLACEHOLDER;
   }
 
+  let shownRule = null; // última regra desenhada no editor
   function show(rule) {
     applyLock();
-    const clean = sanitizeHtml(rule ?? '');
-    if (editor.innerHTML !== clean) editor.innerHTML = clean;
+    if (rule === shownRule) return;
+    shownRule = rule ?? '';
+    editor.innerHTML = sanitizeHtml(shownRule);
     markEmpty();
   }
 
@@ -50,6 +52,7 @@ export function createRulePanel(el, store) {
     if (store.settings.studentMode) return;
     const rule = sanitizeHtml(editor.innerHTML);
     const group = ownStep ? undefined : `regra:${tabId()}`;
+    shownRule = rule; // o editor já mostra o que foi digitado
     store.update((d) => { d.rule = rule; }, { group });
     if (ownStep) { ownStep = false; store.endGroup(); }
     markEmpty();
@@ -94,15 +97,42 @@ export function createRulePanel(el, store) {
     btn.addEventListener('click', () => command(btn.dataset.cmd));
   }
 
-  editor.addEventListener('paste', (ev) => {
-    const data = ev.clipboardData;
-    if (!data || store.settings.studentMode) return;
-    ev.preventDefault();
+  // Colar e soltar: HTML com formatação de verdade é limpo; Markdown vira formatação;
+  // o resto entra como texto. Nada chega ao editor sem passar pela limpeza.
+  function insertTransfer(data) {
     const html = data.getData('text/html');
     const text = data.getData('text/plain');
     if (html && !htmlIsPlainish(html)) insertHtml(html);
     else if (looksLikeMarkdown(text)) insertHtml(markdownToHtml(text));
     else if (text) command('insertText', text);
+  }
+
+  editor.addEventListener('paste', (ev) => {
+    const data = ev.clipboardData;
+    if (!data || store.settings.studentMode) return;
+    ev.preventDefault();
+    insertTransfer(data);
+  });
+
+  editor.addEventListener('drop', (ev) => {
+    ev.preventDefault();
+    if (!ev.dataTransfer || store.settings.studentMode) return;
+    // Cursor no ponto onde o conteúdo foi solto.
+    const range = document.caretRangeFromPoint?.(ev.clientX, ev.clientY)
+      ?? (() => {
+        const pos = document.caretPositionFromPoint?.(ev.clientX, ev.clientY);
+        if (!pos) return null;
+        const r = document.createRange();
+        r.setStart(pos.offsetNode, pos.offset);
+        return r;
+      })();
+    editor.focus();
+    if (range && editor.contains(range.startContainer)) {
+      const sel = document.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    insertTransfer(ev.dataTransfer);
   });
 
   // Janela "Inserir HTML": escreve ou cola o código; entra formatado onde estava o cursor.
@@ -149,7 +179,8 @@ export function createRulePanel(el, store) {
   }
 
   store.subscribe((reason) => {
-    if (['tab', 'history', 'replace', 'project', 'diagram'].includes(reason)) refresh();
+    // A regra só muda pelo editor ou pelo histórico; mudanças no quadro não redesenham o editor.
+    if (['tab', 'history', 'replace', 'project'].includes(reason)) refresh();
   });
   show(store.get().rule);
 
