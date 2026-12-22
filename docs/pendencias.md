@@ -60,6 +60,14 @@ Da revisão da versão 4:
 - [ ] **Depois de mudar o tamanho**, o centro do elemento pode ficar fora da grade de 12 px até o próximo arraste.
 - [ ] **Linha selecionada**: a alça do trecho do meio cobre o rótulo true/false enquanto a linha está selecionada.
 
+Da revisão da versão 5:
+
+- [ ] **Regra mexida à mão no arquivo** só é limpa ao ser mostrada; "Salvar" regrava o texto sem limpar (nada executa, mas o arquivo guarda o texto como veio).
+- [ ] **Colar um HTML que some inteiro na limpeza** (ex.: só um SVG) não insere nada; deveria colar o texto puro.
+- [ ] **Link em Markdown com `*` ou `_` no endereço** fica quebrado.
+- [ ] **Trava do modo aluno no editor da regra** não é reaplicada se o projeto for trocado com o foco no editor (nenhum caminho faz isso hoje).
+- [ ] **Bloco de código (`<pre>`) com linhas em branco** perde as linhas em branco ao abrir a janela de HTML.
+
 - [ ] **Desvio de obstáculos nas linhas**: hoje as linhas em ângulo reto podem passar por cima de outro elemento se ele estiver no caminho.
 - [ ] **Reordenar abas arrastando.**
 
