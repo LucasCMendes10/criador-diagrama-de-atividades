@@ -68,8 +68,17 @@ Da revisão da versão 5:
 - [ ] **Reordenar abas arrastando.**
 - [ ] **Linha apontando para um elemento que não existe** (só em arquivo mexido à mão): o erro de "caminho sem fim" cai nesse elemento invisível e nada fica marcado no quadro, mas a execução é bloqueada. Descartar essas linhas ao abrir o arquivo.
 
+## Plugin do Claude (revisão)
+
+- [ ] **Arquivo existente malformado** (versão antiga, aba sem nome) faz o `montar.py --adicionar-a` parar com erro do Python em vez de uma mensagem clara.
+- [ ] **Saída esperada numérica** escrita como número no JSON (`8.0`) vira `"8.0"`, mas a ferramenta mostra `8`: dá falha falsa na conferência. Recusar ou formatar como a ferramenta.
+- [ ] **Exercício sem cenários** passa na conferência como "Tudo certo".
+- [ ] **Linha de cenário que falha** repete a saída (`Esperava '5', saiu '4' (saiu: '4')`).
+- [ ] **Nada confere** se o `modelo/ferramenta.html` do plugin está igual ao build atual da ferramenta (esquecer `npm run plugin` passa nos testes).
+- [ ] **Nome de arquivo** com quebra de linha ou terminado em ponto/espaço pode dar problema no Windows.
+- [ ] **Laços aninhados em 3 níveis**: a volta de cada laço cruza a linha `true` do losango de baixo (as linhas se cruzam, mas não se confundem).
+
 ## Em aberto no design (seção 12 da especificação)
 
 - [ ] Operador de negação (`nao`) nas condições.
 - [ ] Booleanos, listas e outros verbos.
-- [ ] Fase 2: plugin do Claude que gera o diagrama e os cenários a partir de uma regra de negócio. O formato do projeto (version 2) está descrito no README.
