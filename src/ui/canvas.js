@@ -248,7 +248,9 @@ export function createCanvas(svg, store) {
   // mover o quadro (espaço + arrastar ou botão do meio), apagar.
   let drag = null;
   let spaceDown = false;
-  const api = { onNodeClick: null };
+  const api = { onNodeOpen: null }; // clique duplo num elemento
+  const DOUBLE_CLICK_MS = 400;
+  let lastClick = null;
   const typing = (el) => el?.closest?.('input, textarea, select, [contenteditable]');
 
   // Espaço vale para mover o quadro quando o mouse está sobre ele (fora de campos de texto);
@@ -379,7 +381,15 @@ export function createCanvas(svg, store) {
     if (done.kind === 'nodes' || done.kind === 'resize') { store.endGroup(); store.gestureActive = false; }
     if (done.kind === 'nodes' && !done.moved && ev.type === 'pointerup') {
       store.setSelection({ nodeId: done.id });
-      api.onNodeClick?.(done.id);
+      // Clique duplo (dois cliques no mesmo elemento, sem arrastar) abre a janela de edição.
+      // O quadro é redesenhado a cada clique, então o "dblclick" do navegador não chega.
+      const now = ev.timeStamp;
+      const again = lastClick && lastClick.id === done.id && now - lastClick.at < DOUBLE_CLICK_MS
+        && Math.abs(ev.clientX - lastClick.x) + Math.abs(ev.clientY - lastClick.y) < 8;
+      lastClick = again ? null : { id: done.id, at: now, x: ev.clientX, y: ev.clientY };
+      if (again) api.onNodeOpen?.(done.id);
+    } else if (ev.type === 'pointerup') {
+      lastClick = null;
     }
     if (done.kind === 'marquee') {
       done.box.remove();

@@ -35,7 +35,7 @@ Para ajustar uma linha, clique nela: arraste as bolinhas das pontas para trocar 
 
 - **Barra de elementos** (esquerda): clique num elemento para colocá-lo no quadro. Parar o mouse sobre ele mostra para que serve e quantas linhas entram e saem. O botão "Recolher" deixa só os ícones.
 - **Cabeçalho**: menu **Arquivo** (abre ao clicar ou ao passar o mouse) com Salvar projeto, Novo projeto, Abrir projeto e Trazer abas; **Exportar**; Desfazer, Refazer e "Mostrar setas". À direita, os botões grandes **▶ Executar** e **Cenários** (inseto) abrem o painel correspondente; clicar de novo fecha. A borda esquerda do painel pode ser puxada para deixá-lo mais largo ou mais estreito.
-- **Editar um elemento**: clique nele (sem arrastar) e a janela de edição abre no centro da tela. Esc, "Fechar" ou um clique fora fecham.
+- **Editar um elemento**: dê um clique duplo nele e a janela de edição abre no centro da tela. Esc, "Fechar" ou um clique fora fecham.
 - **Tamanho**: com um elemento selecionado, puxe os quadradinhos dos cantos. O texto da ação quebra em várias linhas quando cabe.
 - **Saída da execução**: aparece em destaque no painel Executar e, ao terminar, num cartão sobre o quadro.
 

@@ -40,7 +40,7 @@ function renderIssuesSummary(store) {
     card.append(p);
   }
   const hint = document.createElement('p');
-  hint.textContent = 'Clique nos elementos marcados para ver o que corrigir.';
+  hint.textContent = 'Clique duas vezes nos elementos marcados para ver o que corrigir.';
   card.append(hint);
   box.replaceChildren(card);
 }
@@ -77,7 +77,7 @@ function main() {
   const clipboard = createClipboard(store, canvas);
   installContextMenu(canvas, store, clipboard);
   const elementDialog = createElementDialog(store);
-  canvas.onNodeClick = (id) => elementDialog.open(id);
+  canvas.onNodeOpen = (id) => elementDialog.open(id);
   const sidePanel = createSidePanel(document.getElementById('side-panel'), {
     run: document.getElementById('btn-run-panel'),
     scenarios: document.getElementById('btn-scenarios-panel'),
