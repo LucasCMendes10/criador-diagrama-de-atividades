@@ -50,6 +50,16 @@ Melhorias que ficaram para depois da v1. A maioria saiu da revisão final da v1 
 - [ ] **Linha em L entrando por cima** de um destino que está ao lado e um pouco mais alto atravessa o destino (só visual).
 - [ ] **Limite de 10.000 passos** pode parar laços aninhados grandes e corretos (ex.: 100 × 100), mesmo com cada laço abaixo de 100 voltas.
 
+Da revisão da versão 4:
+
+- [ ] **Esc com menu aberto** (botão direito ou true/false) fecha o menu e também limpa a seleção.
+- [ ] **Delete com o menu do botão direito aberto** apaga os elementos, mas o menu continua aberto com opções que já não valem.
+- [ ] **Espaço + arrastar começando numa alça** de ligação ou de linha começa uma ligação em vez de mover o quadro.
+- [ ] **Ctrl+S segurado** pode abrir mais de uma janela de salvar; também funciona com a janela de exportar aberta.
+- [ ] **Trocar de janela no meio de um arraste com espaço**: o quadro continua seguindo o mouse até soltar o botão; se o navegador perder o arraste sem avisar, o desfazer fica travado até o próximo clique.
+- [ ] **Depois de mudar o tamanho**, o centro do elemento pode ficar fora da grade de 12 px até o próximo arraste.
+- [ ] **Linha selecionada**: a alça do trecho do meio cobre o rótulo true/false enquanto a linha está selecionada.
+
 - [ ] **Desvio de obstáculos nas linhas**: hoje as linhas em ângulo reto podem passar por cima de outro elemento se ele estiver no caminho.
 - [ ] **Reordenar abas arrastando.**
 
