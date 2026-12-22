@@ -2629,7 +2629,17 @@ function routeEdge(from, to, opts = {}) {
   let points;
   let middle = null;
 
-  if (exitSide === entrySide) {
+  if (exitSide === 'bottom' && !isVertical(entrySide) && e.y < s.y) {
+    // Volta de laço que sai por baixo e chega pela lateral de um elemento mais acima:
+    // desce um pouco, contorna pela lateral (por fora dos dois) e sobe até a chegada.
+    const below = s.y + ROUTE_MARGIN / 2;
+    const outer = entrySide === 'left'
+      ? Math.min(from.x - fs.w / 2, to.x - ts.w / 2) - ROUTE_MARGIN
+      : Math.max(from.x + fs.w / 2, to.x + ts.w / 2) + ROUTE_MARGIN;
+    const x0 = mid === null ? outer : (entrySide === 'left' ? Math.min(mid, outer) : Math.max(mid, outer));
+    points = [s, { x: s.x, y: below }, { x: x0, y: below }, { x: x0, y: e.y }, e];
+    middle = { axis: 'x', a: points[2], b: points[3] };
+  } else if (exitSide === entrySide) {
     // Mesmo lado nos dois (ex.: linha de volta): contorna por fora dos dois elementos.
     if (isVertical(exitSide)) {
       const outer = exitSide === 'top'
@@ -2756,8 +2766,8 @@ function computeRoutes(d) {
 
   // auto: rota escolhida pela ferramenta (pode desviar de elementos no caminho).
   // Linha com lados escolhidos à mão (sem trecho do meio escolhido) só desvia pelo trecho do meio.
-  const place = (edge, from, to, opts, auto = false) => {
-    let route = routeEdge(from, to, { ...opts, mid: edge.mid });
+  const routeFor = (edge, from, to, opts, auto) => {
+    let route = routeEdge(from, to, { ...opts, mid: opts.mid ?? edge.mid });
     if (!auto && !Number.isFinite(edge.mid)) {
       route = avoidObstacles(route, from, to, d.nodes, { exits: [route.exitSide], entries: [route.entrySide] });
     } else if (auto) {
@@ -2770,10 +2780,14 @@ function computeRoutes(d) {
       };
       route = avoidObstacles(route, from, to, d.nodes, allowed);
     }
+    return route;
+  };
+  const commit = (edge, from, to, route) => {
     setOf(exits, from.id).add(route.exitSide);
     setOf(entries, to.id).add(route.entrySide);
     routes.set(edge.id, { ...route, labelAt: pointAlong(route.points, 0.5) });
   };
+  const place = (edge, from, to, opts, auto = false) => commit(edge, from, to, routeFor(edge, from, to, opts, auto));
 
   const valid = d.edges.filter((e) => byId.has(e.from) && byId.has(e.to));
   // Trecho do meio escolhido à mão também conta como linha ajustada (não muda de rota).
@@ -2819,12 +2833,43 @@ function computeRoutes(d) {
     place(edge, from, to, { exitSide, entrySide }, true);
   }
 
-  for (const edge of backEdges) {
+  // Linhas de volta (laços), das mais curtas para as mais longas: chegam por uma lateral livre
+  // do destino; saem pela mesma lateral da origem, ou por baixo se ela estiver ocupada.
+  // Contornos de laços aninhados ficam afastados (16 px) para não se confundirem.
+  const CONTOUR_GAP = 16;
+  const contours = []; // { side, x, y1, y2 }
+  const span = (edge) => Math.abs(byId.get(edge.from).y - byId.get(edge.to).y);
+  for (const edge of [...backEdges].sort((a, b) => span(a) - span(b))) {
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
     const busy = (id, side) => setOf(exits, id).has(side) || setOf(entries, id).has(side);
-    const side = busy(to.id, 'left') || busy(from.id, 'left') ? 'right' : 'left';
-    place(edge, from, to, { exitSide: side, entrySide: side }, true);
+    const entrySide = !busy(to.id, 'left') ? 'left' : !busy(to.id, 'right') ? 'right' : 'left';
+    const exitSide = !busy(from.id, entrySide) ? entrySide : !busy(from.id, 'bottom') ? 'bottom' : entrySide;
+    // O contorno passa por fora de todos os elementos que ficam na altura do laço.
+    const top = Math.min(from.y, to.y);
+    const bottom = Math.max(from.y, to.y) + nodeSize(from).h / 2 + ROUTE_MARGIN;
+    const besides = d.nodes.filter((n) => n.y + nodeSize(n).h / 2 > top && n.y - nodeSize(n).h / 2 < bottom);
+    let mid = entrySide === 'left'
+      ? Math.min(...besides.map((n) => n.x - nodeSize(n).w / 2)) - ROUTE_MARGIN
+      : Math.max(...besides.map((n) => n.x + nodeSize(n).w / 2)) + ROUTE_MARGIN;
+    let route;
+    for (let tries = 0; tries < 8; tries++) {
+      route = routeFor(edge, from, to, { exitSide, entrySide, mid }, true);
+      const seg = route.middle?.axis === 'x' ? route.middle : null;
+      if (!seg) break;
+      const y1 = Math.min(seg.a.y, seg.b.y);
+      const y2 = Math.max(seg.a.y, seg.b.y);
+      const side = route.entrySide;
+      const clash = contours.find((c) => c.side === side && Math.abs(c.x - seg.a.x) < CONTOUR_GAP
+        && Math.min(c.y2, y2) > Math.max(c.y1, y1));
+      if (!clash) break;
+      mid = side === 'left' ? clash.x - CONTOUR_GAP : clash.x + CONTOUR_GAP;
+    }
+    if (route.middle?.axis === 'x') {
+      const { a, b } = route.middle;
+      contours.push({ side: route.entrySide, x: a.x, y1: Math.min(a.y, b.y), y2: Math.max(a.y, b.y) });
+    }
+    commit(edge, from, to, route);
   }
   return routes;
 }
