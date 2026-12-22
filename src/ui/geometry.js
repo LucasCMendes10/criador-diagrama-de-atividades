@@ -187,9 +187,11 @@ function avoidObstacles(route, from, to, nodes, allowed) {
     .concat([boxOf(from, 0), boxOf(to, 0)]);
   const hits = hitBoxes(route.points, boxes);
   if (hits.length === 0) return route;
-  const mids = [null];
-  for (const box of boxes.slice(0, -2)) {
-    mids.push(box.t - DETOUR_GAP, box.b + DETOUR_GAP, box.l - DETOUR_GAP, box.r + DETOUR_GAP);
+  // Trecho do meio passando antes ou depois de cada elemento atravessado.
+  const mids = new Set([null]);
+  for (const box of hits) {
+    if (box === boxes[boxes.length - 1] || box === boxes[boxes.length - 2]) continue;
+    for (const v of [box.t - DETOUR_GAP, box.b + DETOUR_GAP, box.l - DETOUR_GAP, box.r + DETOUR_GAP]) mids.add(v);
   }
   let best = null;
   for (const exitSide of allowed.exits) {
@@ -227,9 +229,12 @@ export function computeRoutes(d) {
   const routes = new Map();
 
   // auto: rota escolhida pela ferramenta (pode desviar de elementos no caminho).
+  // Linha com lados escolhidos à mão (sem trecho do meio escolhido) só desvia pelo trecho do meio.
   const place = (edge, from, to, opts, auto = false) => {
     let route = routeEdge(from, to, { ...opts, mid: edge.mid });
-    if (auto) {
+    if (!auto && !Number.isFinite(edge.mid)) {
+      route = avoidObstacles(route, from, to, d.nodes, { exits: [route.exitSide], entries: [route.entrySide] });
+    } else if (auto) {
       const fromExits = setOf(exits, from.id);
       const fromEntries = setOf(entries, from.id);
       const toExits = setOf(exits, to.id);
@@ -245,8 +250,9 @@ export function computeRoutes(d) {
   };
 
   const valid = d.edges.filter((e) => byId.has(e.from) && byId.has(e.to));
-  const manual = valid.filter((e) => e.fromSide || e.toSide);
-  const auto = valid.filter((e) => !e.fromSide && !e.toSide);
+  // Trecho do meio escolhido à mão também conta como linha ajustada (não muda de rota).
+  const manual = valid.filter((e) => e.fromSide || e.toSide || Number.isFinite(e.mid));
+  const auto = valid.filter((e) => !e.fromSide && !e.toSide && !Number.isFinite(e.mid));
 
   for (const edge of manual) {
     const from = byId.get(edge.from);

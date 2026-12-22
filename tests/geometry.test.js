@@ -337,3 +337,31 @@ test('linha ajustada à mão não desvia', () => {
   };
   assert.deepEqual(xy(computeRoutes(d).get('e1').points), [[0, 32], [0, 368]]);
 });
+
+test('linha com lados escolhidos mantém os lados e desvia pelo trecho do meio', () => {
+  const d = {
+    nodes: [
+      { id: 'a', type: 'action', x: 0, y: 0 },
+      { id: 'b', type: 'action', x: 480, y: 360 },
+      { id: 'c', type: 'action', x: 240, y: 180 },
+    ],
+    edges: [{ id: 'e1', from: 'a', to: 'b', fromSide: 'right', toSide: 'left' }],
+  };
+  const r = computeRoutes(d).get('e1');
+  assert.equal(r.exitSide, 'right');
+  assert.equal(r.entrySide, 'left');
+  assert.equal(crosses(r.points, d.nodes[2]), false);
+});
+
+test('linha com trecho do meio escolhido não muda', () => {
+  const d = {
+    nodes: [
+      { id: 'a', type: 'action', x: 0, y: 0 },
+      { id: 'b', type: 'action', x: 480, y: 360 },
+      { id: 'c', type: 'action', x: 240, y: 180 },
+    ],
+    edges: [{ id: 'e1', from: 'a', to: 'b', mid: 240 }],
+  };
+  const r = computeRoutes(d).get('e1');
+  assert.ok(r.points.some((p) => p.x === 240 || p.y === 240));
+});
