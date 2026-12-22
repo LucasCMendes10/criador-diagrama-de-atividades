@@ -26,6 +26,15 @@ function tab(id, name, nodes, edges, scenarios = []) {
 const act = (verb, text) => ({ verb, text });
 const cond = (condition) => ({ condition });
 
+// Regra de negócio (enunciado) de cada aba, em HTML.
+const RULES = {
+  t1: '<p>Leia a <strong>idade</strong> de uma pessoa e mostre se ela é <em>menor de idade</em> ou <em>maior de idade</em>.</p><ul><li>Menos de 18 anos: <code>"menor de idade"</code></li><li>18 anos ou mais: <code>"maior de idade"</code></li></ul>',
+  t2: '<p>Leia as <strong>três notas</strong> de um aluno e calcule a média.</p><ul><li>Média 7 ou mais: <code>"Aprovado com média "</code> seguido da média</li><li>Média menor que 7: <code>"Reprovado com média "</code> seguido da média</li></ul>',
+  t3: '<p>Mostre os números de <strong>1 a 10</strong>, um de cada vez, usando um laço de repetição.</p>',
+  t4: '<p>Leia um número <code>n</code> e mostre a <strong>tabuada</strong> dele de 1 a 10, no formato <code>3 x 1 = 3</code>.</p>',
+  t5: '<p>Este fluxo deveria mostrar os números de <strong>0 a 4</strong>, mas nunca termina.</p><p><em>Encontre o erro e corrija o diagrama.</em></p>',
+};
+
 const tabs = [
   tab('t1', 'Maior de idade', [
     ['n1', 'start', 360, 60],
@@ -85,6 +94,8 @@ const tabs = [
     ['Deveria contar de 0 a 4', {}, ['0', '1', '2', '3', '4']],
   ]),
 ];
+
+for (const t of tabs) t.rule = RULES[t.id] ?? '';
 
 const project = deserializeProject(JSON.stringify({
   version: 2, id: 'exemplos-v2', settings: { showArrows: true, useForm: true }, activeTabId: 't1', tabs,

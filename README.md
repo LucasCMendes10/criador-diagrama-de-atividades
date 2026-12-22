@@ -39,6 +39,28 @@ Para ajustar uma linha, clique nela: arraste as bolinhas das pontas para trocar 
 - **Tamanho**: com um elemento selecionado, puxe os quadradinhos dos cantos. O texto da ação quebra em várias linhas quando cabe.
 - **Saída da execução**: aparece em destaque no painel Executar e, ao terminar, num cartão sobre o quadro.
 
+## Regra de negócio
+
+O botão **Regra de negócio**, à esquerda de Executar, abre o texto que descreve o que o diagrama da aba atual deve fazer (num exercício, é o enunciado). Cada aba tem a sua regra.
+
+- O texto aparece sempre formatado. Use os botões **N** e **I** (ou Ctrl+B e Ctrl+I) para negrito e itálico.
+- **Inserir HTML** abre uma janela onde você escreve ou cola código HTML; ele entra formatado onde estava o cursor.
+- Texto colado em Markdown (`# título`, `**negrito**`, `*itálico*`, `- lista`, `` `código` ``, `[link](https://…)`) vira formatação; texto colado de páginas e documentos mantém a formatação básica.
+- Só a formatação passa: títulos, listas, negrito, itálico, sublinhado, citações, código, links, tabelas, imagens e cores. Scripts, `iframe`, formulários e qualquer código que execute são removidos.
+- Editar a regra entra no Ctrl+Z.
+
+## Modo aluno
+
+Para passar um exercício: escreva a regra (o enunciado) e os cenários de teste, e na janela **Exportar** escolha HTML e marque **Modo aluno**. No arquivo gerado:
+
+- o painel da regra abre sozinho e a regra fica só para leitura;
+- os cenários só podem ser executados (sem criar, editar ou excluir);
+- as abas não podem ser criadas, renomeadas, duplicadas ou excluídas, e "Trazer abas" fica desligado;
+- o diagrama vai do jeito que você deixou (vazio, pela metade ou com um erro de propósito) e o aluno pode editá-lo à vontade;
+- "Salvar" mantém o modo aluno. Não existe opção para destravar: guarde o seu arquivo original.
+
+A trava é da tela: quem abrir o HTML num editor de texto consegue mudar os dados.
+
 ## Selecionar, copiar e colar
 
 - Clique seleciona um elemento; **Ctrl+clique** junta ou tira da seleção; arrastar no fundo vazio desenha um **retângulo de seleção**. **Ctrl+A** seleciona tudo e **Esc** limpa a seleção.
@@ -109,12 +131,13 @@ Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
 {
   "version": 2,
   "id": "qualquer-id",
-  "settings": { "showArrows": true, "useForm": true },
+  "settings": { "showArrows": true, "useForm": true, "studentMode": false },
   "activeTabId": "t1",
   "tabs": [
     {
       "id": "t1",
       "name": "Maior de idade",
+      "rule": "<p>Leia a <strong>idade</strong> e mostre se é maior de idade.</p>",
       "nodes": [
         { "id": "n1", "type": "start", "x": 360, "y": 96 },
         { "id": "n2", "type": "action", "x": 360, "y": 204, "verb": "receber", "text": "idade" },
@@ -140,11 +163,12 @@ Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
 }
 ```
 
-`x` e `y` são o centro de cada elemento; `w` e `h` (opcionais) são a largura e a altura quando o tamanho foi mudado. Nas linhas, `fromSide`/`toSide` (`top`, `right`, `bottom`, `left`) e `mid` (posição do trecho do meio) são opcionais; sem eles a rota é automática. Para gerar um arquivo que a ferramenta abre, substitua o conteúdo de `<script id="diagram-data" type="application/json">` em `dist/diagrama-de-atividades.html` pelo JSON, trocando `<` por `\u003c`.
+`rule` é a regra de negócio da aba em HTML (limpo ao mostrar) e `settings.studentMode` liga o modo aluno. `x` e `y` são o centro de cada elemento; `w` e `h` (opcionais) são a largura e a altura quando o tamanho foi mudado. Nas linhas, `fromSide`/`toSide` (`top`, `right`, `bottom`, `left`) e `mid` (posição do trecho do meio) são opcionais; sem eles a rota é automática. Para gerar um arquivo que a ferramenta abre, substitua o conteúdo de `<script id="diagram-data" type="application/json">` em `dist/diagrama-de-atividades.html` pelo JSON, trocando `<` por `\u003c`.
 
 ## Estrutura do código
 
 - `src/lang/`: análise e avaliação da linguagem do aluno.
+- `src/rule/`: Markdown colado e limpeza do HTML da regra de negócio.
 - `src/model/`: o diagrama de cada aba, as regras de ligação e o projeto com as abas.
 - `src/engine/`: validação, laços, interpretador passo a passo e cenários.
 - `src/ui/`: quadro SVG, seleção, copiar e colar, rotas das linhas, abas, painéis, janela de edição, animação, salvar e exportar.
