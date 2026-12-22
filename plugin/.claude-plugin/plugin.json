@@ -1,6 +1,6 @@
 {
   "name": "diagrama-de-atividades",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cria exercícios de lógica de programação para a ferramenta Diagrama de atividades: a partir de uma regra de negócio, gera o .html com o diagrama de resposta, o enunciado e cenários de teste conferidos, e a versão do aluno.",
   "author": { "name": "LucasCMendes10", "url": "https://github.com/LucasCMendes10" },
   "repository": "https://github.com/LucasCMendes10/criador-diagrama-de-atividades",
