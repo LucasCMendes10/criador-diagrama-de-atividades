@@ -66,6 +66,7 @@ Da revisão da versão 5:
 - [ ] **Bloco de código (`<pre>`) com linhas em branco** perde as linhas em branco ao abrir a janela de HTML.
 
 - [ ] **Reordenar abas arrastando.**
+- [ ] **Linha apontando para um elemento que não existe** (só em arquivo mexido à mão): o erro de "caminho sem fim" cai nesse elemento invisível e nada fica marcado no quadro, mas a execução é bloqueada. Descartar essas linhas ao abrir o arquivo.
 
 ## Em aberto no design (seção 12 da especificação)
 

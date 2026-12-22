@@ -33,7 +33,11 @@ Comportamentos aprovados pelo professor.
   - outros lados de saída e chegada (respeitando as regras de hoje: as duas saídas do losango em
     pontas diferentes; não sair por onde algo chega e vice-versa).
 - Se nenhuma alternativa servir, mantém a rota de hoje.
-- Linhas ajustadas à mão (lados ou trecho do meio escolhidos) não mudam.
+- Linhas com trecho do meio escolhido à mão não mudam. Linhas com só os lados escolhidos mantêm os
+  lados e podem desviar pelo trecho do meio (decisão da revisão: senão, arrastar uma ponta fazia a
+  linha voltar a atravessar o elemento).
+- A origem e o destino também contam como obstáculo, sem folga: a linha nasce e chega na borda
+  deles, mas nenhuma alternativa pode voltar por dentro deles.
 
 ## Abordagem
 - Busca simples de alternativas (escolha minha, aprovada): previsível e pequena. Descartada a busca
