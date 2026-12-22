@@ -68,7 +68,7 @@ export function createElementDialog(store) {
       <div id="elem-issues"></div>
       <div class="row dialog-actions">
         <button type="button" class="btn btn-danger" id="elem-delete">Excluir elemento</button>
-        <button type="button" class="btn btn-primary" id="elem-close">Fechar</button>
+        <button type="button" class="btn btn-primary" id="elem-close">Salvar</button>
       </div>`;
     const verb = dialog.querySelector('#elem-verb');
     if (verb) {
