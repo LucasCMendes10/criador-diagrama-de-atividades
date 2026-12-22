@@ -49,24 +49,126 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex-wrap: wrap;
 }
 
-.title { font-size: 17px; font-weight: 700; margin: 0 8px 0 0; letter-spacing: -0.01em; }
+.title { font-size: 17px; font-weight: 700; margin: 0 0 0 8px; letter-spacing: -0.01em; white-space: nowrap; }
 
-.palette { display: flex; gap: 6px; }
+.topbar-sep { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--rule); }
+
+/* Barra de elementos (esquerda) */
+.palette-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 150px;
+  padding: 8px;
+  border-right: 1px solid var(--rule);
+  background: #fff;
+  overflow: hidden;
+}
+
+.palette-bar.collapsed { width: 56px; }
+
+.palette-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.palette-toggle:hover { background: #eef2f4; color: var(--ink); }
+
+.palette-toggle svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+
+.palette-bar.collapsed .palette-toggle svg { transform: rotate(180deg); }
+
+.palette-items { display: flex; flex-direction: column; gap: 4px; }
 
 .add {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px 6px 8px;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.add:hover { background: #eef2f4; border-color: var(--rule); }
+
+.add svg { flex: none; width: 22px; height: 22px; }
+
+.palette-bar.collapsed .add span, .palette-bar.collapsed .palette-toggle span { display: none; }
+
+.palette-bar.collapsed .add, .palette-bar.collapsed .palette-toggle { justify-content: center; padding-left: 0; padding-right: 0; }
+
+.tip {
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.tip strong { display: block; margin-bottom: 2px; font-size: 14px; }
+
+/* Menu Arquivo */
+.file-menu { position: relative; }
+
+.file-menu-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+  padding: 4px;
+  margin-top: 2px;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: 8px;
   background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.file-menu-list::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; }
+
+.file-menu-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
   cursor: pointer;
 }
 
-.add:hover { border-color: var(--muted); }
+.file-menu-list button:hover, .file-menu-list button:focus-visible { background: #eef2f4; outline: none; }
 
-.add svg { width: 18px; height: 18px; }
+.file-menu-list button[data-confirm] { color: var(--error); font-weight: 600; }
+
+.file-menu-list kbd { font-family: inherit; font-size: 12px; color: var(--muted); }
+
+/* Botões true/false ao ligar um losango */
+.label-menu .btn-true { border: 2px solid var(--start); }
+.label-menu .btn-false { border: 2px solid var(--end); }
 
 .ico-start { fill: var(--start); }
 .ico-end { fill: var(--end); }
@@ -99,7 +201,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn-danger { color: var(--error); }
 
 /* Área de trabalho */
-.workspace { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+.workspace { display: grid; grid-template-columns: auto 1fr 340px; min-height: 0; }
 
 .board-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 

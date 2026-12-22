@@ -28,6 +28,7 @@ const ORDER = [
   'ui/runner.js',
   'ui/scenarios-panel.js',
   'ui/tabs-bar.js',
+  'ui/layout.js',
   'ui/export.js',
   'ui/app.js',
 ];

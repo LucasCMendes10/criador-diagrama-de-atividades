@@ -9,30 +9,40 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <h1 class="title">Diagrama de atividades</h1>
-    <div class="palette" role="toolbar" aria-label="Adicionar elemento">
-      <button type="button" class="add" data-add="start" title="Adicionar entrada">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="ico-start"/></svg>Entrada
-      </button>
-      <button type="button" class="add" data-add="action" title="Adicionar ação">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="5" width="18" height="10" rx="2" class="ico-shape"/></svg>Ação
-      </button>
-      <button type="button" class="add" data-add="decision" title="Adicionar condição">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,2 19,10 10,18 1,10" class="ico-shape"/></svg>Condição
-      </button>
-      <button type="button" class="add" data-add="end" title="Adicionar saída">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="ico-end"/></svg>Saída
-      </button>
-    </div>
+    <div class="file-actions" id="file-actions"></div>
+    <span class="topbar-sep" aria-hidden="true"></span>
     <div class="history-actions" role="group" aria-label="Desfazer e refazer">
       <button type="button" class="btn" id="btn-undo" title="Desfazer (Ctrl+Z)" disabled>↶ Desfazer</button>
       <button type="button" class="btn" id="btn-redo" title="Refazer (Ctrl+Y)" disabled>↷ Refazer</button>
     </div>
     <label class="check"><input type="checkbox" id="toggle-arrows"> Mostrar setas</label>
     <div class="spacer"></div>
-    <div class="file-actions" id="file-actions"></div>
+    <h1 class="title">Diagrama de atividades</h1>
   </header>
   <main class="workspace">
+    <aside class="palette-bar" id="palette-bar" aria-label="Elementos">
+      <button type="button" class="palette-toggle" aria-expanded="true" aria-controls="palette-items">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg><span>Recolher</span>
+      </button>
+      <div class="palette-items" id="palette-items" role="toolbar" aria-orientation="vertical" aria-label="Adicionar elemento">
+        <button type="button" class="add" data-add="start" data-name="Entrada"
+          data-tip="Início do fluxo: a bolinha nasce aqui. Só uma por diagrama. Nenhuma linha chega nela; sai uma linha.">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="ico-start"/></svg><span>Entrada</span>
+        </button>
+        <button type="button" class="add" data-add="action" data-name="Ação"
+          data-tip="Um passo do programa: receber, calcular ou exibir. Pode receber várias linhas; sai exatamente uma.">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="5" width="18" height="10" rx="2" class="ico-shape"/></svg><span>Ação</span>
+        </button>
+        <button type="button" class="add" data-add="decision" data-name="Condição"
+          data-tip="Faz uma pergunta (ex.: idade >= 18). Pode receber várias linhas; saem duas: true e false.">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,2 19,10 10,18 1,10" class="ico-shape"/></svg><span>Condição</span>
+        </button>
+        <button type="button" class="add" data-add="end" data-name="Saída"
+          data-tip="Fim do fluxo: todos os caminhos terminam aqui. Só uma por diagrama. Recebe linhas; nenhuma sai dela.">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="ico-end"/></svg><span>Saída</span>
+        </button>
+      </div>
+    </aside>
     <div class="board-col">
     <section class="board-wrap" aria-label="Diagrama">
       <svg id="board" class="board" tabindex="0" role="application" aria-label="Área de desenho do diagrama"></svg>

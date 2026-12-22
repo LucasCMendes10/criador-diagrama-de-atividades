@@ -10,6 +10,7 @@ import { installContextMenu } from './context-menu.js';
 import { createRunner } from './runner.js';
 import { createScenariosPanel } from './scenarios-panel.js';
 import { createTabsBar } from './tabs-bar.js';
+import { installPalette } from './layout.js';
 import { loadInitialProject, installAutosave, installFileActions } from './export.js';
 import { boardIssues } from '../engine/validator.js';
 
@@ -91,6 +92,8 @@ function main() {
   installFileActions(document.getElementById('file-actions'), {
     store, canvas, template: PAGE_TEMPLATE, newProject: createProject,
   });
+
+  installPalette(document.getElementById('palette-bar'));
 
   let offset = 0;
   document.querySelectorAll('[data-add]').forEach((btn) => {

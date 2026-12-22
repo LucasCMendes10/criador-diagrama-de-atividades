@@ -167,7 +167,7 @@ export function installConnect(canvas, store) {
     for (const value of ['true', 'false']) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn';
+      btn.className = `btn btn-${value}`;
       btn.textContent = value;
       btn.addEventListener('click', () => { closeMenu(); onChoose(value); });
       menu.append(btn);

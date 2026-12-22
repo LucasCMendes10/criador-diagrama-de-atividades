@@ -306,23 +306,48 @@ export function bringTabsFile(file, store) {
 // Botões da barra superior.
 export function installFileActions(container, { store, canvas, template, newProject }) {
   container.innerHTML = `
-    <button type="button" class="btn" id="file-new">Novo projeto</button>
-    <button type="button" class="btn" id="file-open">Abrir projeto</button>
-    <button type="button" class="btn" id="file-bring">Trazer abas</button>
+    <div class="file-menu">
+      <button type="button" class="btn file-menu-btn" id="file-menu-btn" aria-haspopup="menu" aria-expanded="false"
+        aria-controls="file-menu-list">Arquivo <span aria-hidden="true">▾</span></button>
+      <div class="file-menu-list" id="file-menu-list" role="menu" hidden>
+        <button type="button" role="menuitem" id="file-save"><span>Salvar projeto</span><kbd>Ctrl+S</kbd></button>
+        <button type="button" role="menuitem" id="file-new">Novo projeto</button>
+        <button type="button" role="menuitem" id="file-open">Abrir projeto</button>
+        <button type="button" role="menuitem" id="file-bring">Trazer abas</button>
+      </div>
+    </div>
     <input type="file" id="file-open-input" accept=".html,text/html" hidden>
     <input type="file" id="file-bring-input" accept=".html,text/html" hidden>
-    <button type="button" class="btn btn-primary" id="file-save">Salvar projeto</button>
     <button type="button" class="btn" id="file-export">Exportar</button>`;
+
+  // Menu Arquivo: abre ao clicar ou ao passar o mouse; não fecha com uma confirmação pendente.
+  const menuBox = container.querySelector('.file-menu');
+  const menuBtn = container.querySelector('#file-menu-btn');
+  const menuList = container.querySelector('#file-menu-list');
+  const pending = () => Boolean(menuList.querySelector('[data-confirm]'));
+  const setMenu = (open) => {
+    menuList.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  const closeMenu = (force = false) => { if (force || !pending()) setMenu(false); };
+  menuBtn.addEventListener('click', () => setMenu(menuList.hidden));
+  menuBox.addEventListener('mouseenter', () => setMenu(true));
+  menuBox.addEventListener('mouseleave', () => closeMenu());
+  document.addEventListener('pointerdown', (ev) => { if (!menuBox.contains(ev.target)) closeMenu(true); });
+  menuBox.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { closeMenu(true); menuBtn.focus(); }
+  });
+  const afterChoice = (fn) => () => { closeMenu(true); fn(); };
 
   const editing = () => store.mode === 'edit';
   const openInput = container.querySelector('#file-open-input');
   const bringInput = container.querySelector('#file-bring-input');
 
   confirmingButton(container.querySelector('#file-new'), 'Novo projeto', 'Clique de novo para apagar o atual',
-    () => { if (editing()) store.replace(newProject(), { fileHandle: null }); });
+    afterChoice(() => { if (editing()) store.replace(newProject(), { fileHandle: null }); }));
   confirmingButton(container.querySelector('#file-open'), 'Abrir projeto', 'Clique de novo para substituir o atual',
-    () => { if (editing()) openProjectWithPicker(store, openInput); });
-  container.querySelector('#file-bring').addEventListener('click', () => { if (editing()) bringInput.click(); });
+    afterChoice(() => { if (editing()) openProjectWithPicker(store, openInput); }));
+  container.querySelector('#file-bring').addEventListener('click', afterChoice(() => { if (editing()) bringInput.click(); }));
   openInput.addEventListener('change', () => {
     if (openInput.files[0]) openProjectFile(openInput.files[0], store);
     openInput.value = '';
@@ -331,6 +356,12 @@ export function installFileActions(container, { store, canvas, template, newProj
     if (bringInput.files[0]) bringTabsFile(bringInput.files[0], store);
     bringInput.value = '';
   });
-  container.querySelector('#file-save').addEventListener('click', () => saveProject(store, template));
+  container.querySelector('#file-save').addEventListener('click', afterChoice(() => saveProject(store, template)));
+  // Ctrl+S salva o projeto (no lugar do "salvar página" do navegador), até dentro de campos.
+  document.addEventListener('keydown', (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey || ev.key.toLowerCase() !== 's') return;
+    ev.preventDefault();
+    saveProject(store, template);
+  });
   container.querySelector('#file-export').addEventListener('click', () => openExportDialog(store, template, canvas));
 }
