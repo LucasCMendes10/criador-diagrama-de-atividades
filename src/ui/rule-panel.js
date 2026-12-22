@@ -12,7 +12,7 @@ export function createRulePanel(el, store) {
     <p class="rule-note" id="rule-note" hidden></p>
     <div class="rule-toolbar" role="toolbar" aria-label="Formatação">
       <button type="button" class="btn rule-tool" data-cmd="bold" aria-pressed="false" title="Negrito (Ctrl+B)"><strong>N</strong></button>
-      <button type="button" class="btn rule-tool" data-cmd="italic" aria-pressed="false" title="Itálico (Ctrl+I)"><em>I</em></button>
+      <button type="button" class="btn rule-tool" data-cmd="italic" aria-pressed="false" title="Itálico (Ctrl+I)"><em>i</em></button>
       <button type="button" class="btn rule-tool" id="rule-insert-html">Inserir HTML</button>
     </div>
     <div class="rule-editor" id="rule-editor" contenteditable="true" role="textbox" aria-multiline="true"
