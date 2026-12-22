@@ -55,7 +55,7 @@ export function createElementDialog(store) {
         <div class="field">
           <label for="elem-cond">Condição</label>
           <input type="text" id="elem-cond" class="code-input" autocomplete="off" spellcheck="false"
-            placeholder="Condição" value="${node.condition ?? ''}">
+            value="${node.condition ?? ''}">
           <span class="hint">Compare com = != &lt; &gt; &lt;= &gt;= e junte comparações com "e" ou "ou".
           Ligue uma saída true e uma false.</span>
         </div>`;
