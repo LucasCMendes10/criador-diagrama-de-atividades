@@ -365,3 +365,74 @@ test('linha com trecho do meio escolhido não muda', () => {
   const r = computeRoutes(d).get('e1');
   assert.ok(r.points.some((p) => p.x === 240 || p.y === 240));
 });
+
+// Laço com losango no corpo: os dois ramos se juntam no incremento, que volta para o laço.
+function lacoComSe() {
+  return {
+    nodes: [
+      { id: 'h', type: 'decision', x: 360, y: 300 },
+      { id: 'dd', type: 'decision', x: 360, y: 420 },
+      { id: 'a', type: 'action', x: 120, y: 540 },
+      { id: 'b', type: 'action', x: 600, y: 540 },
+      { id: 'inc', type: 'action', x: 360, y: 660 },
+      { id: 'fim', type: 'end', x: 840, y: 300 },
+    ],
+    edges: [
+      { id: 'e1', from: 'h', to: 'dd', label: 'true' },
+      { id: 'e2', from: 'h', to: 'fim', label: 'false' },
+      { id: 'e3', from: 'dd', to: 'a', label: 'true' },
+      { id: 'e4', from: 'dd', to: 'b', label: 'false' },
+      { id: 'e5', from: 'a', to: 'inc' },
+      { id: 'e6', from: 'b', to: 'inc' },
+      { id: 'e7', from: 'inc', to: 'h' },
+    ],
+  };
+}
+
+const samePoint = (p, q) => p.x === q.x && p.y === q.y;
+
+test('volta de laço não chega no ponto de onde sai a saída do laço', () => {
+  const d = lacoComSe();
+  const routes = computeRoutes(d);
+  const back = routes.get('e7').points;
+  const exit = routes.get('e2').points;
+  assert.ok(!samePoint(back[back.length - 1], exit[0]), 'volta e saída usam a mesma ponta do losango');
+  for (const id of ['e5', 'e6']) {
+    const into = routes.get(id).points;
+    assert.ok(!samePoint(back[0], into[into.length - 1]), `volta sai de onde ${id} chega`);
+  }
+  for (const n of d.nodes.filter((x) => x.id !== 'inc' && x.id !== 'h')) assert.equal(crosses(back, n), false, n.id);
+  assertOrthogonal(back);
+});
+
+test('voltas de laços aninhados não se sobrepõem', () => {
+  const d = {
+    nodes: [
+      { id: 'fora', type: 'decision', x: 360, y: 300 },
+      { id: 'dentro', type: 'decision', x: 360, y: 420 },
+      { id: 'corpo', type: 'action', x: 360, y: 540 },
+      { id: 'incf', type: 'action', x: 600, y: 420 },
+      { id: 'fim', type: 'end', x: 840, y: 300 },
+    ],
+    edges: [
+      { id: 'e1', from: 'fora', to: 'dentro', label: 'true' },
+      { id: 'e2', from: 'fora', to: 'fim', label: 'false' },
+      { id: 'e3', from: 'dentro', to: 'corpo', label: 'true' },
+      { id: 'e4', from: 'dentro', to: 'incf', label: 'false' },
+      { id: 'e5', from: 'corpo', to: 'dentro' },
+      { id: 'e6', from: 'incf', to: 'fora' },
+    ],
+  };
+  const routes = computeRoutes(d);
+  const verticals = (pts) => pts.slice(1).map((q, i) => [pts[i], q]).filter(([p, q]) => p.x === q.x && p.y !== q.y);
+  for (const [p, q] of verticals(routes.get('e5').points)) {
+    for (const [r, s] of verticals(routes.get('e6').points)) {
+      const overlapY = Math.min(Math.max(p.y, q.y), Math.max(r.y, s.y)) - Math.max(Math.min(p.y, q.y), Math.min(r.y, s.y));
+      if (overlapY > 0) assert.ok(Math.abs(p.x - r.x) >= 16, `contornos colados em x=${p.x} e x=${r.x}`);
+    }
+  }
+  const back = routes.get('e6').points;
+  const exit = routes.get('e2').points;
+  assert.ok(!samePoint(back[back.length - 1], exit[0]));
+  assert.equal(crosses(back, d.nodes[4]), false);
+});
