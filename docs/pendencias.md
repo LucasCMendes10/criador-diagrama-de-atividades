@@ -5,13 +5,10 @@ Melhorias que ficaram para depois da v1. A maioria saiu da revisão final da v1 
 ## Validação e erros
 
 - [ ] **`calcular c = c + 1` usado pela primeira vez dentro de um laço** gera só aviso (`MAYBE_UNDEFINED`), porque a volta do laço conta como "pode ter sido criada". A execução pega o erro, mas poderia ser erro já na validação (`src/engine/validator.js`, análise de variáveis).
-- [ ] **Erro em cascata de "caminho sem fim"**: uma linha faltando marca de vermelho todos os elementos anteriores com `NO_PATH_TO_END`. Para iniciantes, seria melhor marcar só o elemento onde o caminho quebra.
-- [ ] **Elementos ligados mas inalcançáveis** (ex.: ação → saída, sem nada vindo da entrada) não recebem aviso. A bolinha nunca passa por eles e o aluno não sabe por quê.
 - [ ] **Mensagens para digitação estranha**: `idade>=18e x<1` dá "não pode começar com número: 18e" e `x = 3.` dá "Símbolo não reconhecido: .". Poderiam sugerir "falta espaço" ou "use 3.0".
 
 ## Execução e entrada de valores
 
-- [ ] **Resposta vazia** na caixa de pergunta é aceita como texto `""` (ex.: `idade + 1` vira `"1"`). Pedir confirmação ou avisar.
 - [ ] **Entrada vazia num cenário** conta como "valor faltando", então não dá para testar uma resposta vazia de propósito.
 - [ ] **Ordem dos textos** usa `localeCompare('pt-BR')`, que é diferente da ordem do código (`"B" < "a"` dá falso aqui). Decidir qual ensinar.
 
@@ -68,7 +65,6 @@ Da revisão da versão 5:
 - [ ] **Trava do modo aluno no editor da regra** não é reaplicada se o projeto for trocado com o foco no editor (nenhum caminho faz isso hoje).
 - [ ] **Bloco de código (`<pre>`) com linhas em branco** perde as linhas em branco ao abrir a janela de HTML.
 
-- [ ] **Desvio de obstáculos nas linhas**: hoje as linhas em ângulo reto podem passar por cima de outro elemento se ele estiver no caminho.
 - [ ] **Reordenar abas arrastando.**
 
 ## Em aberto no design (seção 12 da especificação)

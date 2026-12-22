@@ -25,7 +25,7 @@ Um diagrama novo começa **vazio**: o aluno precisa lembrar de colocar a entrada
 
 Para ligar, puxe uma das **alças amarelas** (nos quatro lados de cada elemento) até outro elemento, ou clique na alça e depois no outro elemento. A linha sai pelo lado da alça puxada e chega pelo lado do destino mais perto de onde você soltou. A primeira saída de um losango pergunta se é `true` ou `false`; a segunda recebe o rótulo que sobrou.
 
-As linhas são desenhadas em **ângulo reto**: saem do meio dos lados do retângulo e das pontas do losango. Uma linha que volta para cima (laço) contorna pela esquerda. As **setas vêm ligadas**; desligue em "Mostrar setas".
+As linhas são desenhadas em **ângulo reto**: saem do meio dos lados do retângulo e das pontas do losango. Uma linha que volta para cima (laço) contorna pela esquerda, e as linhas automáticas desviam de elementos que estejam no caminho. As **setas vêm ligadas**; desligue em "Mostrar setas".
 
 Os rótulos `true` e `false` ficam no meio da linha.
 
@@ -96,7 +96,7 @@ A trava é da tela: quem abrir o HTML num editor de texto consegue mudar os dado
 
 ## Erros que o sistema aponta
 
-Antes de executar (marcados no diagrama): mais de uma saída, elemento solto, retângulo sem saída, losango sem saída, caminho que nunca chega na saída, texto inválido, `receber` repetido, variável usada antes de ser criada. Avisos não impedem a execução: losango com só uma saída, variável criada só em alguns caminhos, laço que nunca muda a condição.
+Antes de executar (marcados no diagrama): mais de uma saída, elemento solto, retângulo sem saída, losango sem saída, caminho que nunca chega na saída, texto inválido, `receber` repetido, variável usada antes de ser criada. Quando um caminho não chega na saída, só o ponto onde ele quebra é marcado (o retângulo sem saída ou os losangos de um laço que nunca termina). Avisos não impedem a execução: losango com só uma saída, variável criada só em alguns caminhos, laço que nunca muda a condição, elemento que a bolinha nunca alcança.
 
 Ao clicar em Executar, se falta a entrada ou a saída, a execução é bloqueada e o painel diz o que falta. Durante a execução (a bolinha para no elemento):
 
