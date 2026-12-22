@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "criador-diagrama-de-atividades",
+  "description": "Plugin para criar exercícios da ferramenta Diagrama de atividades.",
+  "owner": { "name": "LucasCMendes10", "url": "https://github.com/LucasCMendes10" },
+  "plugins": [
+    {
+      "name": "diagrama-de-atividades",
+      "description": "Cria exercícios (diagrama, enunciado e cenários de teste) a partir de uma regra de negócio.",
+      "source": "./plugin",
+      "category": "education"
+    }
+  ]
+}

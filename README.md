@@ -123,6 +123,34 @@ No painel **Cenários** (botão do inseto), cada cenário guarda os valores de e
 
 O editor também salva sozinho no navegador enquanto você trabalha.
 
+## Plugin do Claude: criar exercícios
+
+O plugin `diagrama-de-atividades` (pasta `plugin/`) deixa o Claude criar exercícios a partir de uma regra de negócio. Ele gera o `.html` da ferramenta com o diagrama de resposta, a regra (o enunciado) e cenários de teste. Antes de entregar, confere tudo com o código da própria ferramenta e, se você pedir, também gera a versão do aluno.
+
+**Instalar no Claude Code:**
+
+```
+/plugin install diagrama-de-atividades --marketplace LucasCMendes10/criador-diagrama-de-atividades
+```
+
+(Em versões mais antigas: `/plugin marketplace add LucasCMendes10/criador-diagrama-de-atividades` e depois `/plugin install diagrama-de-atividades@criador-diagrama-de-atividades`.)
+
+**Instalar no app do Claude (claude.ai ou desktop):** gere os pacotes com `npm run plugin` e envie `dist/plugin-diagrama-de-atividades.zip` em *Adicionar > Enviar plugin*. Se a sua conta só aceitar skills, envie `dist/skill-criar-exercicio.zip` nas configurações de skills. A execução de código precisa estar ligada (*Configurações > Recursos*).
+
+**Como pedir** (em português, do jeito que for natural):
+
+- "Crie um exercício: leia a idade e diga se a pessoa pode votar (16 anos ou mais)."
+- "Monte uma lista com 3 exercícios de laço de repetição, com versão do aluno sem diagrama."
+- "Acrescente um exercício de média ponderada no arquivo lista-1.html."
+
+**O que acontece:**
+
+1. O Claude escreve o enunciado, monta o diagrama na linguagem do aluno e cria cenários para todos os caminhos e limites.
+2. Confere o diagrama e roda os cenários com o código da ferramenta, corrigindo até tudo passar. No app do Claude, se o ambiente não tiver Node, ele avisa que não conferiu, e você confere abrindo o arquivo e clicando em **Executar todos**.
+3. Pergunta sobre a versão do aluno, se você não tiver dito.
+
+Os arquivos vão para a pasta atual (Claude Code) ou ficam para baixar na conversa (app). Para atualizar o plugin depois de mudar a ferramenta, rode `npm run plugin` e faça commit dos arquivos gerados em `plugin/`.
+
 ## Formato do projeto (versão 2)
 
 Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
@@ -173,3 +201,4 @@ Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
 - `src/engine/`: validação, laços, interpretador passo a passo e cenários.
 - `src/ui/`: quadro SVG, seleção, copiar e colar, rotas das linhas, abas, painéis, janela de edição, animação, salvar e exportar.
 - `build.mjs`: junta tudo em `dist/diagrama-de-atividades.html`.
+- `plugin/`: o plugin do Claude (skill `criar-exercicio`); `scripts/build-plugin.mjs` atualiza os arquivos gerados dele e os zips.
