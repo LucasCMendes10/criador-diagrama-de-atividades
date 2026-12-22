@@ -295,7 +295,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: absolute;
   left: 14px;
   top: 10px;
-  font-size: 15px;
+  font-size: 13px;
   color: rgba(232, 238, 241, 0.6);
   pointer-events: none;
 }
