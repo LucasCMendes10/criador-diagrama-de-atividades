@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "plugin": "node build.mjs && node scripts/build-plugin.mjs"
   }
 }
