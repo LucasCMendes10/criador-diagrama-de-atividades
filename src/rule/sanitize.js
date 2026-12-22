@@ -109,3 +109,17 @@ export function sanitizeHtml(html) {
 export function htmlIsPlainish(html) {
   return isPlainishHtml(parseHtml(html));
 }
+
+// Código HTML da regra com cada bloco numa linha (para ler e editar na janela de HTML).
+const BLOCK_OPEN = /<(ul|ol|li|table|thead|tbody|tr|td|th|p|h[1-4]|blockquote|pre|hr|div)\b/g;
+const LIST_CLOSE = /<\/(ul|ol|table|thead|tbody|tr)>/g;
+const BLOCK_CLOSE = /(<\/(p|h[1-4]|li|ul|ol|blockquote|pre|table|thead|tbody|tr|td|th|div)>|<hr>)/g;
+
+export function formatHtmlSource(html) {
+  return String(html ?? '')
+    .replace(BLOCK_OPEN, '\n$&')
+    .replace(LIST_CLOSE, '\n$&')
+    .replace(BLOCK_CLOSE, '$&\n')
+    .replace(/\n[ \t]*(?:\n[ \t]*)+/g, '\n')
+    .replace(/^\n+|\n+$/g, '');
+}

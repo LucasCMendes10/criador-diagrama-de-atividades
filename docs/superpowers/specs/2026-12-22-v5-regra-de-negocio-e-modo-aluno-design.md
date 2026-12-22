@@ -74,9 +74,9 @@ editor (escolha do professor).
   (negrito ativo etc.).
 - Regra vazia mostra uma dica dentro do editor: "Descreva a regra de negócio que este diagrama
   representa."
-- Janela **Inserir HTML**: área de texto grande (fonte de código), botões **Inserir** e
-  **Cancelar**; Esc cancela. Insere na posição do cursor do editor (ou no fim, se o cursor não
-  estava no editor).
+- Janela **Inserir HTML** (ajustada a pedido do professor): abre com **o texto todo da regra em
+  HTML**, sem formatação, um bloco por linha; botões **Salvar** e **Cancelar**; Esc cancela. Salvar
+  substitui a regra inteira pelo conteúdo da janela (depois de limpo), num passo do desfazer.
 - Desfazer: digitar na regra é agrupado por aba (`regra:<tabId>`, janela de 1 s, como os outros
   campos). Dentro do editor, Ctrl+Z desfaz a digitação do próprio editor (como nos campos de
   texto); fora dele, o Ctrl+Z da ferramenta volta a regra. As duas histórias são separadas, e

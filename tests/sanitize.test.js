@@ -79,3 +79,12 @@ test('isPlainishHtml verdadeiro para div/span com estilo e falso com strong', ()
   assert.equal(isPlainishHtml(frag(el('meta', { charset: 'utf-8' }), el('div', { style: 'color:#ccc' }, el('span', {}, '**x**'), el('br')))), true);
   assert.equal(isPlainishHtml(frag(el('p', {}, el('strong', {}, 'x')))), false);
 });
+
+test('formatHtmlSource põe cada bloco numa linha', async () => {
+  const { formatHtmlSource } = await import('../src/rule/sanitize.js');
+  assert.equal(formatHtmlSource('<p>a <strong>b</strong></p><ul><li>x</li><li>y</li></ul><h2>T</h2>'),
+    '<p>a <strong>b</strong></p>\n<ul>\n<li>x</li>\n<li>y</li>\n</ul>\n<h2>T</h2>');
+  assert.equal(formatHtmlSource('<table><tr><td>1</td></tr></table>'), '<table>\n<tr>\n<td>1</td>\n</tr>\n</table>');
+  assert.equal(formatHtmlSource(''), '');
+  assert.equal(formatHtmlSource('<p>a</p>\n<p>b</p>'), '<p>a</p>\n<p>b</p>');
+});

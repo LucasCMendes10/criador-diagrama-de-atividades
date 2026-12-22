@@ -1,4 +1,4 @@
-import { sanitizeHtml, htmlIsPlainish } from '../rule/sanitize.js';
+import { sanitizeHtml, htmlIsPlainish, formatHtmlSource } from '../rule/sanitize.js';
 import { markdownToHtml, looksLikeMarkdown } from '../rule/markdown.js';
 
 const RULE_PLACEHOLDER = 'Descreva a regra de negócio que este diagrama representa.';
@@ -20,7 +20,6 @@ export function createRulePanel(el, store) {
   const editor = el.querySelector('#rule-editor');
   const toolbar = el.querySelector('.rule-toolbar');
   let ownStep = false; // próximo "input" vira um passo próprio do desfazer (botões, colar, inserir)
-  let savedRange = null;
 
   const tabId = () => store.project.activeTabId;
   const markEmpty = () => {
@@ -85,10 +84,7 @@ export function createRulePanel(el, store) {
   editor.addEventListener('input', save);
   document.addEventListener('selectionchange', () => {
     const sel = document.getSelection();
-    if (sel?.rangeCount && editor.contains(sel.anchorNode)) {
-      savedRange = sel.getRangeAt(0).cloneRange();
-      syncTools();
-    }
+    if (sel?.rangeCount && editor.contains(sel.anchorNode)) syncTools();
   });
 
   // Botões: mousedown sem tirar o foco do editor (mantém a seleção).
@@ -135,42 +131,40 @@ export function createRulePanel(el, store) {
     insertTransfer(ev.dataTransfer);
   });
 
-  // Janela "Inserir HTML": escreve ou cola o código; entra formatado onde estava o cursor.
+  // Janela "Inserir HTML": mostra o texto todo da regra em HTML (sem formatação); o que for
+  // salvo ali substitui a regra inteira, depois de limpo. É um passo próprio do desfazer.
   el.querySelector('#rule-insert-html').addEventListener('click', () => {
     const dialog = document.createElement('dialog');
     dialog.className = 'ask-dialog html-dialog';
     dialog.innerHTML = `<form method="dialog">
-        <label for="html-code">Inserir HTML</label>
-        <textarea id="html-code" rows="10" spellcheck="false" autocomplete="off"
-          placeholder="&lt;p&gt;Cole ou escreva o código HTML aqui&lt;/p&gt;"></textarea>
-        <p class="hint">Scripts e outros códigos que executam são removidos; a formatação fica.</p>
+        <label for="html-code">HTML da regra de negócio</label>
+        <textarea id="html-code" rows="14" spellcheck="false" autocomplete="off"
+          placeholder="&lt;p&gt;Escreva ou cole o código HTML aqui&lt;/p&gt;"></textarea>
+        <p class="hint">Este é o texto da regra em HTML. O que você salvar aqui substitui o texto todo.
+        Scripts e outros códigos que executam são removidos; a formatação fica.</p>
         <div class="row">
-          <button type="submit" class="btn btn-primary" value="insert">Inserir</button>
+          <button type="submit" class="btn btn-primary" value="save">Salvar</button>
           <button type="submit" class="btn" value="cancel">Cancelar</button>
         </div>
       </form>`;
     document.body.append(dialog);
-    const range = savedRange;
+    const area = dialog.querySelector('textarea');
+    area.value = formatHtmlSource(sanitizeHtml(store.get().rule ?? ''));
     dialog.addEventListener('close', () => {
-      const code = dialog.querySelector('textarea').value;
-      const go = dialog.returnValue === 'insert';
+      const go = dialog.returnValue === 'save';
+      const rule = sanitizeHtml(area.value);
       dialog.remove();
-      if (!go || !code.trim()) return;
-      editor.focus();
-      const sel = document.getSelection();
-      sel.removeAllRanges();
-      if (range && editor.contains(range.startContainer)) {
-        sel.addRange(range);
-      } else {
-        const end = document.createRange();
-        end.selectNodeContents(editor);
-        end.collapse(false);
-        sel.addRange(end);
-      }
-      insertHtml(code);
+      if (!go || rule === sanitizeHtml(store.get().rule ?? '')) return;
+      store.endGroup();
+      store.update((d) => { d.rule = rule; });
+      store.endGroup();
+      shownRule = null;
+      show(store.get().rule);
     });
     dialog.showModal();
-    dialog.querySelector('textarea').focus();
+    area.focus();
+    area.setSelectionRange(0, 0);
+    area.scrollTop = 0;
   });
 
   function refresh() {

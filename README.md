@@ -44,7 +44,7 @@ Para ajustar uma linha, clique nela: arraste as bolinhas das pontas para trocar 
 O botão **Regra de negócio**, à esquerda de Executar, abre o texto que descreve o que o diagrama da aba atual deve fazer (num exercício, é o enunciado). Cada aba tem a sua regra.
 
 - O texto aparece sempre formatado. Use os botões **N** e **I** (ou Ctrl+B e Ctrl+I) para negrito e itálico.
-- **Inserir HTML** abre uma janela onde você escreve ou cola código HTML; ele entra formatado onde estava o cursor.
+- **Inserir HTML** abre uma janela com o texto todo da regra em HTML (sem formatação, um bloco por linha). Lá você edita, escreve ou cola código HTML; ao salvar, o texto da regra é substituído pelo que estiver na janela.
 - Texto colado em Markdown (`# título`, `**negrito**`, `*itálico*`, `- lista`, `` `código` ``, `[link](https://…)`) vira formatação; texto colado de páginas e documentos mantém a formatação básica.
 - Só a formatação passa: títulos, listas, negrito, itálico, sublinhado, citações, código, links, tabelas, imagens e cores. Scripts, `iframe`, formulários e qualquer código que execute são removidos.
 - Editar a regra entra no Ctrl+Z.
