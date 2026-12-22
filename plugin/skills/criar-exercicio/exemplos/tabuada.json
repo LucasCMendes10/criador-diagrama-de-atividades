@@ -1,0 +1,114 @@
+{
+  "titulo": "Tabuada",
+  "regra": "<p>Leia um número <code>n</code> e mostre a <strong>tabuada</strong> dele de 1 a 10, no formato <code>3 x 1 = 3</code>.</p>",
+  "passos": [
+    {
+      "id": "inicio",
+      "tipo": "entrada"
+    },
+    {
+      "id": "ler",
+      "tipo": "acao",
+      "verbo": "receber",
+      "texto": "n"
+    },
+    {
+      "id": "comeca",
+      "tipo": "acao",
+      "verbo": "calcular",
+      "texto": "i = 1"
+    },
+    {
+      "id": "continua",
+      "tipo": "condicao",
+      "condicao": "i <= 10"
+    },
+    {
+      "id": "mostra",
+      "tipo": "acao",
+      "verbo": "exibir",
+      "texto": "n + \" x \" + i + \" = \" + n * i"
+    },
+    {
+      "id": "proximo",
+      "tipo": "acao",
+      "verbo": "calcular",
+      "texto": "i = i + 1"
+    },
+    {
+      "id": "fim",
+      "tipo": "saida"
+    }
+  ],
+  "ligacoes": [
+    [
+      "inicio",
+      "ler"
+    ],
+    [
+      "ler",
+      "comeca"
+    ],
+    [
+      "comeca",
+      "continua"
+    ],
+    [
+      "continua",
+      "mostra",
+      "true"
+    ],
+    [
+      "continua",
+      "fim",
+      "false"
+    ],
+    [
+      "mostra",
+      "proximo"
+    ],
+    [
+      "proximo",
+      "continua"
+    ]
+  ],
+  "cenarios": [
+    {
+      "nome": "Tabuada do 3",
+      "entradas": {
+        "n": "3"
+      },
+      "saidas": [
+        "3 x 1 = 3",
+        "3 x 2 = 6",
+        "3 x 3 = 9",
+        "3 x 4 = 12",
+        "3 x 5 = 15",
+        "3 x 6 = 18",
+        "3 x 7 = 21",
+        "3 x 8 = 24",
+        "3 x 9 = 27",
+        "3 x 10 = 30"
+      ]
+    },
+    {
+      "nome": "Tabuada do 7",
+      "entradas": {
+        "n": "7"
+      },
+      "saidas": [
+        "7 x 1 = 7",
+        "7 x 2 = 14",
+        "7 x 3 = 21",
+        "7 x 4 = 28",
+        "7 x 5 = 35",
+        "7 x 6 = 42",
+        "7 x 7 = 49",
+        "7 x 8 = 56",
+        "7 x 9 = 63",
+        "7 x 10 = 70"
+      ],
+      "esconder": true
+    }
+  ]
+}

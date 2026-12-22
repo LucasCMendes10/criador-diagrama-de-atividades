@@ -1,0 +1,68 @@
+{
+  "titulo": "Desafio: encontre o erro",
+  "regra": "<p>Este fluxo deveria mostrar os números de <strong>0 a 4</strong>, mas nunca termina.</p><p><em>Encontre o erro e corrija o diagrama.</em></p>",
+  "passos": [
+    {
+      "id": "inicio",
+      "tipo": "entrada"
+    },
+    {
+      "id": "zera",
+      "tipo": "acao",
+      "verbo": "calcular",
+      "texto": "c = 0"
+    },
+    {
+      "id": "continua",
+      "tipo": "condicao",
+      "condicao": "c < 5"
+    },
+    {
+      "id": "mostra",
+      "tipo": "acao",
+      "verbo": "exibir",
+      "texto": "c"
+    },
+    {
+      "id": "fim",
+      "tipo": "saida"
+    }
+  ],
+  "ligacoes": [
+    [
+      "inicio",
+      "zera"
+    ],
+    [
+      "zera",
+      "continua"
+    ],
+    [
+      "continua",
+      "mostra",
+      "true"
+    ],
+    [
+      "continua",
+      "fim",
+      "false"
+    ],
+    [
+      "mostra",
+      "continua"
+    ]
+  ],
+  "cenarios": [
+    {
+      "nome": "Deveria contar de 0 a 4",
+      "entradas": {},
+      "saidas": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    }
+  ]
+}

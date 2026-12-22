@@ -1,0 +1,141 @@
+{
+  "titulo": "Média de 3 notas",
+  "regra": "<p>Leia as <strong>três notas</strong> de um aluno e calcule a média.</p><ul><li>Média 7 ou mais: <code>\"Aprovado com média \"</code> seguido da média</li><li>Média menor que 7: <code>\"Reprovado com média \"</code> seguido da média</li></ul>",
+  "passos": [
+    {
+      "id": "inicio",
+      "tipo": "entrada"
+    },
+    {
+      "id": "n1",
+      "tipo": "acao",
+      "verbo": "receber",
+      "texto": "nota1"
+    },
+    {
+      "id": "n2",
+      "tipo": "acao",
+      "verbo": "receber",
+      "texto": "nota2"
+    },
+    {
+      "id": "n3",
+      "tipo": "acao",
+      "verbo": "receber",
+      "texto": "nota3"
+    },
+    {
+      "id": "media",
+      "tipo": "acao",
+      "verbo": "calcular",
+      "texto": "media = (nota1 + nota2 + nota3) / 3"
+    },
+    {
+      "id": "aprovado",
+      "tipo": "condicao",
+      "condicao": "media >= 7"
+    },
+    {
+      "id": "sim",
+      "tipo": "acao",
+      "verbo": "exibir",
+      "texto": "\"Aprovado com média \" + media"
+    },
+    {
+      "id": "nao",
+      "tipo": "acao",
+      "verbo": "exibir",
+      "texto": "\"Reprovado com média \" + media"
+    },
+    {
+      "id": "fim",
+      "tipo": "saida"
+    }
+  ],
+  "ligacoes": [
+    [
+      "inicio",
+      "n1"
+    ],
+    [
+      "n1",
+      "n2"
+    ],
+    [
+      "n2",
+      "n3"
+    ],
+    [
+      "n3",
+      "media"
+    ],
+    [
+      "media",
+      "aprovado"
+    ],
+    [
+      "aprovado",
+      "sim",
+      "true"
+    ],
+    [
+      "aprovado",
+      "nao",
+      "false"
+    ],
+    [
+      "sim",
+      "fim"
+    ],
+    [
+      "nao",
+      "fim"
+    ]
+  ],
+  "cenarios": [
+    {
+      "nome": "Aluno aprovado",
+      "entradas": {
+        "nota1": "8",
+        "nota2": "7",
+        "nota3": "9"
+      },
+      "saidas": [
+        "Aprovado com média 8"
+      ]
+    },
+    {
+      "nome": "Aluno reprovado",
+      "entradas": {
+        "nota1": "5",
+        "nota2": "6",
+        "nota3": "4"
+      },
+      "saidas": [
+        "Reprovado com média 5"
+      ]
+    },
+    {
+      "nome": "Média exatamente 7",
+      "entradas": {
+        "nota1": "7",
+        "nota2": "7",
+        "nota3": "7"
+      },
+      "saidas": [
+        "Aprovado com média 7"
+      ]
+    },
+    {
+      "nome": "Média com decimais",
+      "entradas": {
+        "nota1": "7",
+        "nota2": "7.5",
+        "nota3": "6"
+      },
+      "saidas": [
+        "Reprovado com média 6.8333333333"
+      ]
+    }
+  ]
+}

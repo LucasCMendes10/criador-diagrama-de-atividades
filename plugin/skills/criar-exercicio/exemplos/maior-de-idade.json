@@ -1,0 +1,103 @@
+{
+  "titulo": "Maior de idade",
+  "regra": "<p>Leia a <strong>idade</strong> de uma pessoa e mostre se ela é <em>menor de idade</em> ou <em>maior de idade</em>.</p><ul><li>Menos de 18 anos: <code>\"menor de idade\"</code></li><li>18 anos ou mais: <code>\"maior de idade\"</code></li></ul>",
+  "passos": [
+    {
+      "id": "inicio",
+      "tipo": "entrada"
+    },
+    {
+      "id": "ler_idade",
+      "tipo": "acao",
+      "verbo": "receber",
+      "texto": "idade"
+    },
+    {
+      "id": "menor",
+      "tipo": "condicao",
+      "condicao": "idade < 18"
+    },
+    {
+      "id": "mostra_menor",
+      "tipo": "acao",
+      "verbo": "exibir",
+      "texto": "\"menor de idade\""
+    },
+    {
+      "id": "mostra_maior",
+      "tipo": "acao",
+      "verbo": "exibir",
+      "texto": "\"maior de idade\""
+    },
+    {
+      "id": "fim",
+      "tipo": "saida"
+    }
+  ],
+  "ligacoes": [
+    [
+      "inicio",
+      "ler_idade"
+    ],
+    [
+      "ler_idade",
+      "menor"
+    ],
+    [
+      "menor",
+      "mostra_menor",
+      "true"
+    ],
+    [
+      "menor",
+      "mostra_maior",
+      "false"
+    ],
+    [
+      "mostra_menor",
+      "fim"
+    ],
+    [
+      "mostra_maior",
+      "fim"
+    ]
+  ],
+  "cenarios": [
+    {
+      "nome": "Criança de 10 anos",
+      "entradas": {
+        "idade": "10"
+      },
+      "saidas": [
+        "menor de idade"
+      ]
+    },
+    {
+      "nome": "Adulto de 30 anos",
+      "entradas": {
+        "idade": "30"
+      },
+      "saidas": [
+        "maior de idade"
+      ]
+    },
+    {
+      "nome": "Exatamente 18 anos",
+      "entradas": {
+        "idade": "18"
+      },
+      "saidas": [
+        "maior de idade"
+      ]
+    },
+    {
+      "nome": "Com 17 anos",
+      "entradas": {
+        "idade": "17"
+      },
+      "saidas": [
+        "menor de idade"
+      ]
+    }
+  ]
+}

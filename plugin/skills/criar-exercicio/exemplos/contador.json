@@ -1,0 +1,83 @@
+{
+  "titulo": "Contador de 1 a 10",
+  "regra": "<p>Mostre os números de <strong>1 a 10</strong>, um de cada vez, usando um laço de repetição.</p>",
+  "passos": [
+    {
+      "id": "inicio",
+      "tipo": "entrada"
+    },
+    {
+      "id": "zera",
+      "tipo": "acao",
+      "verbo": "calcular",
+      "texto": "c = 0"
+    },
+    {
+      "id": "continua",
+      "tipo": "condicao",
+      "condicao": "c < 10"
+    },
+    {
+      "id": "soma",
+      "tipo": "acao",
+      "verbo": "calcular",
+      "texto": "c = c + 1"
+    },
+    {
+      "id": "mostra",
+      "tipo": "acao",
+      "verbo": "exibir",
+      "texto": "c"
+    },
+    {
+      "id": "fim",
+      "tipo": "saida"
+    }
+  ],
+  "ligacoes": [
+    [
+      "inicio",
+      "zera"
+    ],
+    [
+      "zera",
+      "continua"
+    ],
+    [
+      "continua",
+      "soma",
+      "true"
+    ],
+    [
+      "continua",
+      "fim",
+      "false"
+    ],
+    [
+      "soma",
+      "mostra"
+    ],
+    [
+      "mostra",
+      "continua"
+    ]
+  ],
+  "cenarios": [
+    {
+      "nome": "Conta até 10",
+      "entradas": {},
+      "saidas": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    }
+  ]
+}
