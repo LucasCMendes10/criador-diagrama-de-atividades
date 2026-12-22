@@ -180,25 +180,32 @@ def posicionar(passos, ligacoes):
         if i not in estado:
             visitar(i)
 
-    def alcanca(origem, alvo):
-        vistos, pilha = set(), [origem]
-        while pilha:
-            u = pilha.pop()
-            if u == alvo:
-                return True
-            if u in vistos:
-                continue
-            vistos.add(u)
-            pilha.extend(v for v, _ in saidas[u])
-        return False
+    chegam_todas = {i: [] for i in ids}
+    for i in ids:
+        for v, _ in saidas[i]:
+            chegam_todas[v].append(i)
 
-    # Cabeça de laço: condição que recebe uma volta; o ramo que volta para ela é o corpo.
-    cabecas = {}
-    for (u, v) in voltas:
-        if tipo[v] == 'condicao' and v not in cabecas:
-            corpo = [w for w, _ in saidas[v] if alcanca(w, v)]
-            if len(corpo) == 1:
-                cabecas[v] = corpo[0]
+    # Laço de cada volta u → cabeça: os passos que chegam em u sem passar pela cabeça.
+    def laco(u, cabeca):
+        membros, pilha = {cabeca}, [u]
+        while pilha:
+            w = pilha.pop()
+            if w in membros:
+                continue
+            membros.add(w)
+            pilha.extend(chegam_todas[w])
+        return membros
+
+    # Cabeça de laço: condição que recebe uma volta; o ramo dentro do laço é o corpo,
+    # o outro é a saída do laço.
+    cabecas = {}  # cabeça → (corpo, membros do laço)
+    for (u, v) in sorted(voltas):
+        if tipo[v] != 'condicao':
+            continue
+        membros = laco(u, v) | (cabecas[v][1] if v in cabecas else set())
+        dentro = [w for w, _ in saidas[v] if w in membros and w != v]
+        if len(dentro) == 1 and len(saidas[v]) == 2:
+            cabecas[v] = (dentro[0], membros)
 
     frente = {i: [(v, r) for v, r in saidas[i] if (i, v) not in voltas] for i in ids}
     chegam = {i: [] for i in ids}
@@ -218,21 +225,31 @@ def posicionar(passos, ligacoes):
             if graus[v] == 0:
                 fila.append(v)
 
-    linha, coluna, desejos = {}, {}, {i: [] for i in ids}
-    for u in ordem:
-        # Na ordem topológica, todos os que chegam em u já foram vistos: a coluna é a média.
-        linha.setdefault(u, 0)
-        coluna[u] = round(sum(desejos[u]) / len(desejos[u])) if desejos[u] else 0
-        for v, rotulo in frente[u]:
-            if u in cabecas:
-                mesma_linha = v != cabecas[u]
-                passo, col = (0, coluna[u] + 1) if mesma_linha else (1, coluna[u])
-            elif tipo[u] == 'condicao':
-                passo, col = 1, coluna[u] + (-1 if rotulo == 'true' else 1)
-            else:
-                passo, col = 1, coluna[u]
-            desejos[v].append(col)
-            linha[v] = max(linha.get(v, 0), linha[u] + passo)
+    def distribuir(largura_laco):
+        """Linhas e colunas; largura_laco[cabeça] = coluna mais à direita dentro do laço."""
+        linha, coluna, desejos = {}, {}, {i: [] for i in ids}
+        for u in ordem:
+            # Na ordem topológica, todos os que chegam em u já foram vistos: a coluna é a média.
+            linha.setdefault(u, 0)
+            coluna[u] = round(sum(desejos[u]) / len(desejos[u])) if desejos[u] else 0
+            for v, rotulo in frente[u]:
+                if u in cabecas:
+                    if v == cabecas[u][0]:
+                        passo, col = 1, coluna[u]
+                    else:  # saída do laço: à direita de tudo o que está dentro dele
+                        passo, col = 0, max(coluna[u], largura_laco.get(u, coluna[u])) + 1
+                elif tipo[u] == 'condicao':
+                    passo, col = 1, coluna[u] + (-1 if rotulo == 'true' else 1)
+                else:
+                    passo, col = 1, coluna[u]
+                desejos[v].append(col)
+                linha[v] = max(linha.get(v, 0), linha[u] + passo)
+        return linha, coluna
+
+    # Duas passadas: a primeira descobre até onde cada laço vai; a segunda põe a saída depois dele.
+    linha, coluna = distribuir({})
+    largura = {c: max(coluna[m] for m in membros if m in coluna) for c, (_, membros) in cabecas.items()}
+    linha, coluna = distribuir(largura)
 
     # Elementos na mesma linha não se sobrepõem: empurra para a direita.
     por_linha = {}

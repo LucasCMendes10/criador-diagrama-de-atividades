@@ -172,6 +172,19 @@ class Posicao(unittest.TestCase):
         self.assertEqual(fim['y'], teste['y'])
         self.assertGreater(fim['x'], teste['x'])
 
+    def test_laco_dentro_de_laco(self):
+        p = montar.montar_projeto([tabuada_completa()])
+        dentro = node_of(p, 'i <= 2')
+        inc_n = node_of(p, 'n = n + 1')
+        fora = node_of(p, 'n <= 2')
+        fim = next(n for n in p['tabs'][0]['nodes'] if n['type'] == 'end')
+        # Saída do laço de dentro: à direita, na mesma linha do losango de dentro.
+        self.assertEqual(inc_n['y'], dentro['y'])
+        self.assertGreater(inc_n['x'], dentro['x'])
+        # Saída do laço de fora: à direita de tudo o que está no laço, na linha do losango de fora.
+        self.assertEqual(fim['y'], fora['y'])
+        self.assertGreater(fim['x'], inc_n['x'])
+
     def test_desce_pelos_caminhos(self):
         p = montar.montar_projeto([votar()])
         ys = [n['y'] for n in p['tabs'][0]['nodes']]
