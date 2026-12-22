@@ -10,7 +10,7 @@ Tudo roda em **um único arquivo .html**, sem instalação e sem internet.
 npm run build   # gera dist/diagrama-de-atividades.html
 ```
 
-Abra `dist/diagrama-de-atividades.html` no navegador. Para rodar os testes: `npm test` (Node 22, sem dependências).
+Abra `dist/diagrama-de-atividades.html` no navegador. `node scripts/gerar-exemplos.mjs` (depois do build) gera `dist/exemplos.html`, com cinco diagramas de exemplo em abas. Para rodar os testes: `npm test` (Node 22, sem dependências).
 
 ## Elementos
 
@@ -27,11 +27,28 @@ Para ligar, puxe uma das **alças amarelas** (nos quatro lados de cada elemento)
 
 As linhas são desenhadas em **ângulo reto**: saem do meio dos lados do retângulo e das pontas do losango. Uma linha que volta para cima (laço) contorna pela esquerda. As **setas vêm ligadas**; desligue em "Mostrar setas".
 
-Para ajustar uma linha, clique nela: arraste as bolinhas das pontas para trocar o lado por onde ela sai ou chega, e o quadradinho do meio para mover o trecho do meio. "Voltar ao automático", no painel, desfaz esses ajustes.
+Os rótulos `true` e `false` ficam no meio da linha.
+
+Para ajustar uma linha, clique nela: arraste as bolinhas das pontas para trocar o lado por onde ela sai ou chega, e o quadradinho do meio para mover o trecho do meio. "Voltar ao automático", no botão direito sobre a linha, desfaz esses ajustes.
+
+## A tela
+
+- **Barra de elementos** (esquerda): clique num elemento para colocá-lo no quadro. Parar o mouse sobre ele mostra para que serve e quantas linhas entram e saem. O botão "Recolher" deixa só os ícones.
+- **Cabeçalho**: menu **Arquivo** (abre ao clicar ou ao passar o mouse) com Salvar projeto, Novo projeto, Abrir projeto e Trazer abas; **Exportar**; Desfazer, Refazer e "Mostrar setas". À direita, os botões grandes **▶ Executar** e **Cenários** (inseto) abrem o painel correspondente; clicar de novo fecha. A borda esquerda do painel pode ser puxada para deixá-lo mais largo ou mais estreito.
+- **Editar um elemento**: clique nele (sem arrastar) e a janela de edição abre no centro da tela. Esc, "Fechar" ou um clique fora fecham.
+- **Tamanho**: com um elemento selecionado, puxe os quadradinhos dos cantos. O texto da ação quebra em várias linhas quando cabe.
+- **Saída da execução**: aparece em destaque no painel Executar e, ao terminar, num cartão sobre o quadro.
+
+## Selecionar, copiar e colar
+
+- Clique seleciona um elemento; **Ctrl+clique** junta ou tira da seleção; arrastar no fundo vazio desenha um **retângulo de seleção**. **Ctrl+A** seleciona tudo e **Esc** limpa a seleção.
+- Arrastar um elemento selecionado move todos os selecionados.
+- **Ctrl+C**, **Ctrl+X** e **Ctrl+V** copiam, recortam e colam os elementos selecionados e as linhas entre eles, também de uma aba para outra. O botão direito abre o mesmo menu (e, numa linha, "Trocar true/false" e "Voltar ao automático"). Um círculo de saída não é colado numa aba que já tem um.
+- Para **mover o quadro**, arraste com a **barra de espaço** apertada ou com o **botão do meio** do mouse. A roda do mouse dá zoom.
 
 ## Desfazer
 
-**Ctrl+Z** desfaz e **Ctrl+Y** refaz (Cmd no Mac), também pelos botões "Desfazer" e "Refazer". Vale para tudo o que muda o projeto: elementos, linhas, textos, cenários, abas, configurações, Novo projeto, Abrir projeto e Trazer abas. Um arraste ou uma digitação seguida num campo é um passo só. Dentro de um campo de texto, Ctrl+Z desfaz a digitação do próprio campo. A tecla Delete apaga o elemento ou a linha selecionada; os botões de excluir pedem um segundo clique.
+**Ctrl+Z** desfaz e **Ctrl+Y** refaz (Cmd no Mac), também pelos botões "Desfazer" e "Refazer". Vale para tudo o que muda o projeto: elementos, linhas, textos, cenários, abas, configurações, Novo projeto, Abrir projeto e Trazer abas. Um arraste ou uma digitação seguida num campo é um passo só. Colar, recortar, mover vários, apagar vários e mudar o tamanho também entram. Dentro de um campo de texto, Ctrl+Z desfaz a digitação do próprio campo. A tecla Delete apaga os elementos ou a linha selecionada; os botões de excluir pedem um segundo clique. **Ctrl+S** salva o projeto.
 
 ## A linguagem do aluno
 
@@ -71,7 +88,7 @@ Um projeto tem várias abas, cada uma com seu diagrama e seus cenários de teste
 
 ## Cenários de teste
 
-Na aba **Cenários** do painel, cada cenário guarda os valores de entrada e a saída esperada (o que cada `exibir` deve mostrar, na ordem; obrigatória). O resultado aparece como ✓ passou, ✗ falhou, ∞ loop infinito ou ⚠ erro, com a explicação.
+No painel **Cenários** (botão do inseto), cada cenário guarda os valores de entrada e a saída esperada (o que cada `exibir` deve mostrar, na ordem; obrigatória). O resultado aparece como ✓ passou, ✗ falhou, ∞ loop infinito ou ⚠ erro, com a explicação.
 
 ## Salvar, exportar e abrir
 
@@ -123,12 +140,12 @@ Base para o plugin que vai gerar diagramas a partir de uma regra de negócio.
 }
 ```
 
-`x` e `y` são o centro de cada elemento. Nas linhas, `fromSide`/`toSide` (`top`, `right`, `bottom`, `left`) e `mid` (posição do trecho do meio) são opcionais; sem eles a rota é automática. Para gerar um arquivo que a ferramenta abre, substitua o conteúdo de `<script id="diagram-data" type="application/json">` em `dist/diagrama-de-atividades.html` pelo JSON, trocando `<` por `\u003c`.
+`x` e `y` são o centro de cada elemento; `w` e `h` (opcionais) são a largura e a altura quando o tamanho foi mudado. Nas linhas, `fromSide`/`toSide` (`top`, `right`, `bottom`, `left`) e `mid` (posição do trecho do meio) são opcionais; sem eles a rota é automática. Para gerar um arquivo que a ferramenta abre, substitua o conteúdo de `<script id="diagram-data" type="application/json">` em `dist/diagrama-de-atividades.html` pelo JSON, trocando `<` por `\u003c`.
 
 ## Estrutura do código
 
 - `src/lang/`: análise e avaliação da linguagem do aluno.
 - `src/model/`: o diagrama de cada aba, as regras de ligação e o projeto com as abas.
 - `src/engine/`: validação, laços, interpretador passo a passo e cenários.
-- `src/ui/`: quadro SVG, rotas das linhas, abas, painéis, animação, salvar e exportar.
+- `src/ui/`: quadro SVG, seleção, copiar e colar, rotas das linhas, abas, painéis, janela de edição, animação, salvar e exportar.
 - `build.mjs`: junta tudo em `dist/diagrama-de-atividades.html`.
