@@ -280,3 +280,12 @@ test('duplicar e trazer abas levam a regra', () => {
   mergeTabs(other, p);
   assert.equal(other.tabs[1].rule, '<p>regra</p>');
 });
+
+test('trazer abas recusa um arquivo em modo aluno', () => {
+  const exercise = createProject();
+  exercise.settings.studentMode = true;
+  exercise.tabs[0].rule = '<p>enunciado</p>';
+  const p = createProject();
+  assert.equal(mergeTabs(p, exercise), 0);
+  assert.equal(p.tabs.length, 1);
+});

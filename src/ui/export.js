@@ -304,6 +304,10 @@ export function openProjectFile(file, store) {
 export function bringTabsFile(file, store) {
   readFileProject(file)
     .then((other) => {
+      if (other.settings.studentMode) {
+        showToast('Este arquivo é um exercício em modo aluno; as abas dele não podem ser trazidas');
+        return;
+      }
       let count = 0;
       store.updateProject((p) => { count = mergeTabs(p, other); });
       showToast(count === 1 ? '1 aba trazida' : `${count} abas trazidas`);

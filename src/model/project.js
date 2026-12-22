@@ -77,7 +77,10 @@ export function removeTab(p, id) {
   return true;
 }
 
+// Junta as abas de outro projeto. Um exercício em modo aluno não é aberto assim
+// (as abas viriam com a regra e os cenários destravados): devolve 0.
 export function mergeTabs(p, other) {
+  if (other.settings?.studentMode) return 0;
   for (const tab of other.tabs) {
     const copy = { ...clone(tab), id: nextId(p.tabs, 't') };
     copy.name = uniqueName(p, tab.name);
