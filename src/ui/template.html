@@ -12,12 +12,15 @@
     <div class="file-actions" id="file-actions"></div>
     <span class="topbar-sep" aria-hidden="true"></span>
     <div class="history-actions" role="group" aria-label="Desfazer e refazer">
-      <button type="button" class="btn" id="btn-undo" title="Desfazer (Ctrl+Z)" disabled>↶ Desfazer</button>
-      <button type="button" class="btn" id="btn-redo" title="Refazer (Ctrl+Y)" disabled>↷ Refazer</button>
+      <button type="button" class="btn" id="btn-undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>↶<span> Desfazer</span></button>
+      <button type="button" class="btn" id="btn-redo" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>↷<span> Refazer</span></button>
     </div>
     <label class="check"><input type="checkbox" id="toggle-arrows"> Mostrar setas</label>
     <div class="spacer"></div>
     <div class="run-toggles" role="group" aria-label="Painéis">
+      <button type="button" class="big-toggle toggle-rule" id="btn-rule-panel" aria-pressed="false" aria-controls="side-panel" title="Regra de negócio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7.5h5M9 11.5h7M9 15h7M9 18.5h4.5"/></svg><span>Regra de negócio</span>
+      </button>
       <button type="button" class="big-toggle toggle-run" id="btn-run-panel" aria-pressed="false" aria-controls="side-panel" title="Executar o fluxo">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><span>Executar</span>
       </button>
@@ -68,6 +71,7 @@
     <aside class="side" id="side-panel" hidden>
       <div class="panel-resizer" role="separator" aria-orientation="vertical" aria-label="Largura do painel" tabindex="0"
         title="Arraste para mudar a largura"></div>
+      <section class="panel" id="panel-rule" data-panel="rule" aria-label="Regra de negócio" hidden></section>
       <section class="panel" id="panel-run" data-panel="run" aria-label="Executar"></section>
       <section class="panel" id="panel-scenarios" data-panel="scenarios" aria-label="Cenários" hidden></section>
     </aside>

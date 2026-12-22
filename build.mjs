@@ -31,6 +31,7 @@ const ORDER = [
   'ui/scenarios-panel.js',
   'ui/tabs-bar.js',
   'ui/layout.js',
+  'ui/rule-panel.js',
   'ui/export.js',
   'ui/app.js',
 ];

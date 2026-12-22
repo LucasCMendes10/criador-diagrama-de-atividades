@@ -11,6 +11,7 @@ import { createRunner } from './runner.js';
 import { createScenariosPanel } from './scenarios-panel.js';
 import { createTabsBar } from './tabs-bar.js';
 import { installPalette, createSidePanel } from './layout.js';
+import { createRulePanel } from './rule-panel.js';
 import { loadInitialProject, installAutosave, installFileActions } from './export.js';
 import { boardIssues } from '../engine/validator.js';
 
@@ -79,10 +80,12 @@ function main() {
   const elementDialog = createElementDialog(store);
   canvas.onNodeOpen = (id) => elementDialog.open(id);
   const sidePanel = createSidePanel(document.getElementById('side-panel'), {
+    rule: document.getElementById('btn-rule-panel'),
     run: document.getElementById('btn-run-panel'),
     scenarios: document.getElementById('btn-scenarios-panel'),
   });
   const selectTab = (name) => sidePanel.show(name);
+  createRulePanel(document.getElementById('panel-rule'), store);
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
   createTabsBar(document.getElementById('sheet-tabs'), store);

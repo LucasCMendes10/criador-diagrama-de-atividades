@@ -1,0 +1,143 @@
+import { sanitizeHtml, htmlIsPlainish } from '../rule/sanitize.js';
+import { markdownToHtml, looksLikeMarkdown } from '../rule/markdown.js';
+
+const RULE_PLACEHOLDER = 'Descreva a regra de negócio que este diagrama representa.';
+
+// Painel da regra de negócio da aba atual: editor sempre formatado, com negrito, itálico,
+// Inserir HTML e Markdown colado. Tudo o que entra passa pela limpeza do HTML.
+export function createRulePanel(el, store) {
+  el.innerHTML = `
+    <h2>Regra de negócio</h2>
+    <p class="rule-note" id="rule-note" hidden></p>
+    <div class="rule-toolbar" role="toolbar" aria-label="Formatação">
+      <button type="button" class="btn rule-tool" data-cmd="bold" aria-pressed="false" title="Negrito (Ctrl+B)"><strong>N</strong></button>
+      <button type="button" class="btn rule-tool" data-cmd="italic" aria-pressed="false" title="Itálico (Ctrl+I)"><em>I</em></button>
+      <button type="button" class="btn rule-tool" id="rule-insert-html">Inserir HTML</button>
+    </div>
+    <div class="rule-editor" id="rule-editor" contenteditable="true" role="textbox" aria-multiline="true"
+      aria-label="Regra de negócio" data-placeholder="${RULE_PLACEHOLDER}"></div>`;
+  const editor = el.querySelector('#rule-editor');
+  const toolbar = el.querySelector('.rule-toolbar');
+  let ownStep = false; // próximo "input" vira um passo próprio do desfazer (botões, colar, inserir)
+  let savedRange = null;
+
+  const tabId = () => store.project.activeTabId;
+  const markEmpty = () => {
+    const empty = !editor.textContent.trim() && !editor.querySelector('img, table, hr, li');
+    editor.classList.toggle('is-empty', empty);
+  };
+
+  function show(rule) {
+    const clean = sanitizeHtml(rule ?? '');
+    if (editor.innerHTML !== clean) editor.innerHTML = clean;
+    markEmpty();
+  }
+
+  function save() {
+    const rule = sanitizeHtml(editor.innerHTML);
+    const group = ownStep ? undefined : `regra:${tabId()}`;
+    store.update((d) => { d.rule = rule; }, { group });
+    if (ownStep) { ownStep = false; store.endGroup(); }
+    markEmpty();
+  }
+
+  // Executa um comando de edição como um passo próprio do desfazer.
+  function command(name, value) {
+    store.endGroup();
+    ownStep = true;
+    editor.focus();
+    document.execCommand(name, false, value);
+    if (ownStep) save(); // alguns comandos não disparam "input"
+    syncTools();
+  }
+
+  function insertHtml(html) {
+    const clean = sanitizeHtml(html);
+    if (!clean) return;
+    command('insertHTML', clean);
+  }
+
+  function syncTools() {
+    for (const btn of toolbar.querySelectorAll('[data-cmd]')) {
+      let on = false;
+      try { on = document.queryCommandState(btn.dataset.cmd); } catch { /* sem suporte */ }
+      btn.setAttribute('aria-pressed', String(on && editor.contains(document.getSelection()?.anchorNode)));
+    }
+  }
+
+  editor.addEventListener('input', save);
+  document.addEventListener('selectionchange', () => {
+    const sel = document.getSelection();
+    if (sel?.rangeCount && editor.contains(sel.anchorNode)) {
+      savedRange = sel.getRangeAt(0).cloneRange();
+      syncTools();
+    }
+  });
+
+  // Botões: mousedown sem tirar o foco do editor (mantém a seleção).
+  toolbar.addEventListener('mousedown', (ev) => { if (ev.target.closest('[data-cmd]')) ev.preventDefault(); });
+  for (const btn of toolbar.querySelectorAll('[data-cmd]')) {
+    btn.addEventListener('click', () => command(btn.dataset.cmd));
+  }
+
+  editor.addEventListener('paste', (ev) => {
+    const data = ev.clipboardData;
+    if (!data) return;
+    ev.preventDefault();
+    const html = data.getData('text/html');
+    const text = data.getData('text/plain');
+    if (html && !htmlIsPlainish(html)) insertHtml(html);
+    else if (looksLikeMarkdown(text)) insertHtml(markdownToHtml(text));
+    else if (text) command('insertText', text);
+  });
+
+  // Janela "Inserir HTML": escreve ou cola o código; entra formatado onde estava o cursor.
+  el.querySelector('#rule-insert-html').addEventListener('click', () => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'ask-dialog html-dialog';
+    dialog.innerHTML = `<form method="dialog">
+        <label for="html-code">Inserir HTML</label>
+        <textarea id="html-code" rows="10" spellcheck="false" autocomplete="off"
+          placeholder="&lt;p&gt;Cole ou escreva o código HTML aqui&lt;/p&gt;"></textarea>
+        <p class="hint">Scripts e outros códigos que executam são removidos; a formatação fica.</p>
+        <div class="row">
+          <button type="submit" class="btn btn-primary" value="insert">Inserir</button>
+          <button type="submit" class="btn" value="cancel">Cancelar</button>
+        </div>
+      </form>`;
+    document.body.append(dialog);
+    const range = savedRange;
+    dialog.addEventListener('close', () => {
+      const code = dialog.querySelector('textarea').value;
+      const go = dialog.returnValue === 'insert';
+      dialog.remove();
+      if (!go || !code.trim()) return;
+      editor.focus();
+      const sel = document.getSelection();
+      sel.removeAllRanges();
+      if (range && editor.contains(range.startContainer)) {
+        sel.addRange(range);
+      } else {
+        const end = document.createRange();
+        end.selectNodeContents(editor);
+        end.collapse(false);
+        sel.addRange(end);
+      }
+      insertHtml(code);
+    });
+    dialog.showModal();
+    dialog.querySelector('textarea').focus();
+  });
+
+  function refresh() {
+    if (document.activeElement === editor) return; // não perde o cursor durante a digitação
+    show(store.get().rule);
+  }
+
+  store.subscribe((reason) => {
+    if (['tab', 'history', 'replace', 'project', 'diagram'].includes(reason)) refresh();
+  });
+  show(store.get().rule);
+
+  return { refresh, editor };
+}
