@@ -24,7 +24,7 @@ const ORDER = [
   'ui/connect.js',
   'ui/clipboard.js',
   'ui/context-menu.js',
-  'ui/inspector.js',
+  'ui/element-dialog.js',
   'ui/runner.js',
   'ui/scenarios-panel.js',
   'ui/tabs-bar.js',

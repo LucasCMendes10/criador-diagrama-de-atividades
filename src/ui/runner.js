@@ -122,7 +122,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     canvas.clearHighlights();
     canvas.ballLayer.replaceChildren();
     canvas.overlayLayer.querySelectorAll('.bubble').forEach((b) => b.remove());
-    document.querySelectorAll('.ask-dialog').forEach((b) => b.remove());
+    document.querySelectorAll('.ask-dialog:not(.element-dialog)').forEach((b) => b.remove());
     ball = null;
   }
 

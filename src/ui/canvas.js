@@ -407,6 +407,7 @@ export function createCanvas(svg, store) {
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Delete') return; // Backspace não apaga: é fácil apertar sem querer
     if (ev.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (document.querySelector('dialog[open]')) return;
     if (store.mode !== 'edit') return;
     const { nodeIds, edgeId } = store.selection;
     if (nodeIds.length) {

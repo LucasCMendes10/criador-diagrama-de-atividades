@@ -3,7 +3,7 @@ import { createProject } from '../model/project.js';
 import { createStore } from './store.js';
 import { showToast } from './toast.js';
 import { createCanvas } from './canvas.js';
-import { createInspector } from './inspector.js';
+import { createElementDialog } from './element-dialog.js';
 import { installConnect } from './connect.js';
 import { createClipboard } from './clipboard.js';
 import { installContextMenu } from './context-menu.js';
@@ -83,7 +83,8 @@ function main() {
   installConnect(canvas, store);
   const clipboard = createClipboard(store, canvas);
   installContextMenu(canvas, store, clipboard);
-  createInspector(document.getElementById('panel-element'), store);
+  const elementDialog = createElementDialog(store);
+  canvas.onNodeClick = (id) => elementDialog.open(id);
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
   createTabsBar(document.getElementById('sheet-tabs'), store);
@@ -109,7 +110,6 @@ function main() {
         });
       });
       store.setSelection({ nodeId: node.id });
-      selectTab('element');
     });
   });
 
@@ -122,9 +122,6 @@ function main() {
   });
 
   store.subscribe((reason) => {
-    if (reason === 'selection' && (store.selection.nodeIds.length || store.selection.edgeId) && store.mode === 'edit') {
-      selectTab('element');
-    }
     if (reason === 'replace' || reason === 'history') arrows.checked = store.settings.showArrows;
     renderIssuesSummary(store);
   });
