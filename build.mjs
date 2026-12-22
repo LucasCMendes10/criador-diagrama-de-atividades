@@ -12,6 +12,7 @@ const ORDER = [
   'model/diagram.js',
   'model/project.js',
   'rule/markdown.js',
+  'rule/sanitize.js',
   'engine/analysis.js',
   'engine/validator.js',
   'engine/loops.js',
