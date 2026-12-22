@@ -26,7 +26,7 @@ html, body { height: 100%; margin: 0; }
 
 body {
   font-family: var(--ui-font);
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.45;
   color: var(--ink);
   background: var(--panel);
@@ -48,6 +48,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: #fff;
   flex-wrap: nowrap;
   white-space: nowrap;
+  font-size: 15px;
 }
 
 .title { font-size: 17px; font-weight: 700; margin: 0 0 0 8px; letter-spacing: -0.01em; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -86,7 +87,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 6px;
   background: none;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -249,7 +250,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .sheet-tab-more { padding: 5px 8px; }
 
-.sheet-tab-add { font-weight: 700; font-size: 16px; padding: 2px 10px; }
+.sheet-tab-add { font-weight: 700; font-size: 18px; padding: 2px 10px; }
 
 .sheet-tab-input { padding: 4px 8px; border: 1px solid var(--ink); border-radius: 6px; width: 160px; }
 
@@ -294,7 +295,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: absolute;
   left: 14px;
   top: 10px;
-  font-size: 13px;
+  font-size: 15px;
   color: rgba(232, 238, 241, 0.6);
   pointer-events: none;
 }
@@ -318,12 +319,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 10px;
   background: rgba(20, 29, 35, 0.94);
   color: var(--chalk);
-  font-size: 16px;
+  font-size: 18px;
   border-left: 6px solid var(--error);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
-.issue-card strong { display: block; font-size: 17px; margin-bottom: 4px; }
+.issue-card strong { display: block; font-size: 19px; margin-bottom: 4px; }
 
 .issue-card p { margin: 4px 0 0; }
 
@@ -338,7 +339,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 8px;
   background: var(--ink);
   color: #fff;
-  font-size: 14px;
+  font-size: 16px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
   opacity: 0;
   pointer-events: none;
@@ -395,7 +396,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .edge .label-bg { fill: var(--board); stroke: var(--line); stroke-width: 1; }
 
-.edge .label { font: 600 12px var(--code-font); fill: var(--chalk); }
+.edge .label { font: 600 14px var(--code-font); fill: var(--chalk); }
 
 .edge.label-true .label-bg { stroke: var(--start); }
 
@@ -417,7 +418,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .bubble rect { fill: #fff; stroke: var(--ink); stroke-width: 1; }
 
-.bubble text { font: 13px var(--code-font); fill: var(--ink); }
+.bubble text { font: 15px var(--code-font); fill: var(--ink); }
 
 .bubble.error rect { fill: #fdecec; stroke: var(--error); }
 
@@ -480,17 +481,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .panel { padding: 16px; overflow-y: auto; min-height: 0; flex: 1; }
 
-.panel h2 { font-size: 15px; margin: 0 0 10px; }
+.panel h2 { font-size: 18px; margin: 0 0 10px; }
 
-.panel h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); font-weight: 600; }
+.panel h3 { font-size: 15px; margin: 18px 0 6px; color: var(--muted); font-weight: 600; }
 
 .panel p { margin: 0 0 10px; }
 
-.hint { color: var(--muted); font-size: 13px; }
+.hint { color: var(--muted); font-size: 15px; }
 
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 
-.field label { font-size: 13px; font-weight: 600; }
+.field label { font-size: 15px; font-weight: 600; }
 
 .field input[type="text"], .field select, .field textarea {
   padding: 7px 9px;
@@ -502,22 +503,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .field textarea { resize: vertical; min-height: 64px; }
 
-.code-input { font-family: var(--code-font) !important; font-size: 14px; }
+.code-input { font-family: var(--code-font) !important; font-size: 16px; }
 
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 
-.issue-list li { padding: 7px 10px; border-radius: 6px; background: #fdecec; color: #8a1c20; font-size: 13px; }
+.issue-list li { padding: 7px 10px; border-radius: 6px; background: #fdecec; color: #8a1c20; font-size: 15px; }
 
 .issue-list li.warning { background: #fff2e3; color: #8a4a0c; }
 
 .empty-state { color: var(--muted); }
 
 /* Execução */
-.var-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.var-table { width: 100%; border-collapse: collapse; font-size: 16px; }
 
-.var-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--rule); }
+.var-table th { text-align: left; font-size: 14px; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--rule); }
 
 .var-table td { padding: 5px 6px; border-bottom: 1px solid var(--rule); }
 
@@ -536,7 +537,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--select) 45%, transparent);
 }
 
-.panel .output-console h3 { margin: 0 0 8px; color: var(--select); font-size: 14px; }
+.panel .output-console h3 { margin: 0 0 8px; color: var(--select); font-size: 16px; }
 
 .output-log {
   margin: 0;
@@ -544,7 +545,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-height: 28px;
   max-height: 260px;
   overflow-y: auto;
-  font: 16px/1.55 var(--code-font);
+  font: 18px/1.55 var(--code-font);
   list-style: none;
 }
 
@@ -554,7 +555,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 @keyframes output-in { from { background: color-mix(in srgb, var(--select) 40%, transparent); } to { background: transparent; } }
 
-.output-empty { margin: 0; font-size: 13px; color: rgba(232, 238, 241, 0.55); }
+.output-empty { margin: 0; font-size: 15px; color: rgba(232, 238, 241, 0.55); }
 
 .output-log:not(:empty) + .output-empty { display: none; }
 
@@ -577,11 +578,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .output-card-close { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 0 4px; }
 
-.output-card ol { margin: 0; padding: 0; list-style: none; font: 17px/1.5 var(--code-font); }
+.output-card ol { margin: 0; padding: 0; list-style: none; font: 19px/1.5 var(--code-font); }
 
 .output-card li::before { content: '› '; color: #b38600; }
 
-.output-card li.more { font: 13px var(--ui-font); color: var(--muted); }
+.output-card li.more { font: 15px var(--ui-font); color: var(--muted); }
 
 .output-card li.more::before { content: none; }
 
@@ -589,7 +590,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .output-log li.fresh { animation: none; }
 }
 
-.run-status { padding: 8px 10px; border-radius: 6px; font-size: 14px; margin: 10px 0; }
+.run-status { padding: 8px 10px; border-radius: 6px; font-size: 16px; margin: 10px 0; }
 
 .run-status.end { background: #e6f6ec; color: #1d6b3d; }
 
@@ -607,14 +608,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .ask-dialog::backdrop { background: rgba(20, 29, 35, 0.55); }
 
-.ask-dialog label { display: block; font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+.ask-dialog label { display: block; font-size: 22px; font-weight: 700; margin-bottom: 12px; }
 
 .ask-dialog label code { font-family: var(--code-font); background: #eef2f4; padding: 1px 6px; border-radius: 5px; }
 
 .ask-dialog input {
   width: 100%;
   padding: 12px 14px;
-  font-size: 20px;
+  font-size: 22px;
   font-family: var(--code-font);
   border: 2px solid var(--rule);
   border-radius: 8px;
@@ -624,15 +625,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .ask-dialog .row { margin-top: 16px; }
 
-.ask-dialog .btn { padding: 9px 18px; font-size: 16px; }
+.ask-dialog .btn { padding: 9px 18px; font-size: 17px; }
 
-.ask-error { color: var(--error); font-size: 14px; margin: 8px 0 0; }
+.ask-error { color: var(--error); font-size: 16px; margin: 8px 0 0; }
 
 .ask-error:empty { display: none; }
 
 .run-inputs { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; background: #fff; }
 
-.run-inputs > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.run-inputs > summary { cursor: pointer; font-weight: 600; font-size: 16px; }
 
 .run-inputs[open] > summary { margin-bottom: 8px; }
 
@@ -662,7 +663,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .scenario-name { font-weight: 600; flex: 1; }
 
-.badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef2f4; color: var(--muted); }
+.badge { font-size: 14px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef2f4; color: var(--muted); }
 
 .badge.pass { background: #e6f6ec; color: #1d6b3d; }
 
@@ -670,7 +671,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .badge.loop, .badge.error { background: #fff2e3; color: #8a4a0c; }
 
-.scenario-detail { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.scenario-detail { margin: 6px 0 0; padding-left: 18px; font-size: 15px; color: var(--muted); }
 
 .scenario .row { margin-top: 8px; }
 
@@ -684,11 +685,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .export-dialog::backdrop { background: rgba(20, 29, 35, 0.45); }
 
-.export-dialog h2 { margin: 0 0 12px; font-size: 17px; }
+.export-dialog h2 { margin: 0 0 12px; font-size: 19px; }
 
 .export-dialog fieldset { border: 1px solid var(--rule); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
 
-.export-dialog legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px; }
+.export-dialog legend { font-size: 15px; font-weight: 600; color: var(--muted); padding: 0 4px; }
 
 .menu {
   position: absolute;
@@ -754,14 +755,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .context-menu button:hover:not(:disabled), .context-menu button:focus-visible { background: var(--hover, rgba(0, 0, 0, 0.06)); outline: none; }
 .context-menu button:disabled { opacity: 0.45; cursor: default; }
-.context-menu kbd { font-family: inherit; font-size: 12px; opacity: 0.6; }
+.context-menu kbd { font-family: inherit; font-size: 14px; opacity: 0.6; }
 
 /* Janela de edição do elemento */
 .element-dialog { width: min(520px, calc(100vw - 32px)); }
 .element-dialog::backdrop { background: rgba(20, 29, 35, 0.35); }
-.element-dialog h2 { margin: 0 0 14px; font-size: 22px; }
-.element-dialog .field label { font-size: 15px; margin-bottom: 6px; }
-.element-dialog select { width: 100%; padding: 10px 12px; font-size: 16px; border: 2px solid var(--rule); border-radius: 8px; }
+.element-dialog h2 { margin: 0 0 14px; font-size: 24px; }
+.element-dialog .field label { font-size: 17px; margin-bottom: 6px; }
+.element-dialog select { width: 100%; padding: 10px 12px; font-size: 18px; border: 2px solid var(--rule); border-radius: 8px; }
 .element-dialog .hint { display: block; margin-top: 6px; }
 .element-dialog .dialog-actions { display: flex; justify-content: space-between; margin-top: 20px; }
 .board-help code { font-family: var(--code-font); }

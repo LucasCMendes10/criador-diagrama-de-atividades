@@ -88,9 +88,9 @@ function renderEdgeShape(edge, route, showArrows) {
   g.append(svgEl('polyline', { class: 'line', points, 'marker-end': showArrows ? 'url(#arrow)' : null }));
   if (edge.label) {
     const { x, y } = route.labelAt;
-    const w = edge.label.length * 8 + 12;
-    g.append(svgEl('rect', { class: 'label-bg', x: x - w / 2, y: y - 10, width: w, height: 20, rx: 10 }));
-    g.append(svgEl('text', { class: 'label', x, y: y + 4, 'text-anchor': 'middle' }, edge.label));
+    const w = edge.label.length * 9 + 16;
+    g.append(svgEl('rect', { class: 'label-bg', x: x - w / 2, y: y - 12, width: w, height: 24, rx: 12 }));
+    g.append(svgEl('text', { class: 'label', x, y: y + 5, 'text-anchor': 'middle' }, edge.label));
   }
   return g;
 }

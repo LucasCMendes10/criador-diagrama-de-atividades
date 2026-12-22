@@ -160,11 +160,11 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
   function bubble(node, text, kind = '') {
     const g = svgEl('g', { class: `bubble ${kind}` });
     const label = text.length > 60 ? `${text.slice(0, 59)}…` : text;
-    const w = Math.max(40, label.length * (kind === 'error' ? 7 : 8) + 20);
+    const w = Math.max(44, label.length * (kind === 'error' ? 8.2 : 9.2) + 22);
     const x = node.x + 30;
-    const y = node.y - nodeSize(node).h / 2 - 34;
-    g.append(svgEl('rect', { x, y, width: w, height: 28, rx: 8 }));
-    g.append(svgEl('text', { x: x + 10, y: y + 18 }, label));
+    const y = node.y - nodeSize(node).h / 2 - 38;
+    g.append(svgEl('rect', { x, y, width: w, height: 32, rx: 9 }));
+    g.append(svgEl('text', { x: x + 11, y: y + 21 }, label));
     canvas.overlayLayer.append(g);
     return g;
   }
