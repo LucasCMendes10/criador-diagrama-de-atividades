@@ -1,20 +1,28 @@
+import { clampSize } from '../model/diagram.js';
 // Tamanhos das formas e pontos de ligação das linhas (x, y dos nós são o centro).
 
-const NODE_SIZES = {
-  start: { w: 36, h: 36 },
-  end: { w: 36, h: 36 },
-  action: { w: 160, h: 56 },
-  decision: { w: 140, h: 80 },
-};
-
 export function nodeSize(node) {
-  return NODE_SIZES[node.type] ?? NODE_SIZES.action;
+  return clampSize(node.type, node.w, node.h);
+}
+
+const SIZE_GRID = 12;
+
+// Novo tamanho e centro ao puxar um canto ('nw'|'ne'|'sw'|'se') até `point`: o canto oposto
+// fica parado; largura e altura em múltiplos de 12, dentro dos limites do tipo.
+export function resizeNode(node, corner, point) {
+  const { w, h } = nodeSize(node);
+  const fx = corner.includes('w') ? node.x + w / 2 : node.x - w / 2; // canto parado
+  const fy = corner.includes('n') ? node.y + h / 2 : node.y - h / 2;
+  const snap = (v) => Math.round(v / SIZE_GRID) * SIZE_GRID;
+  const size = clampSize(node.type, snap(Math.abs(point.x - fx)), snap(Math.abs(point.y - fy)));
+  const sx = corner.includes('w') ? -1 : 1;
+  const sy = corner.includes('n') ? -1 : 1;
+  return { x: fx + (sx * size.w) / 2, y: fy + (sy * size.h) / 2, w: size.w, h: size.h };
 }
 
 // ---- Rotas em ângulo reto (cotovelos automáticos simples) ----
 
 const ROUTE_MARGIN = 40;
-const LABEL_OFFSET = 22;
 const isVertical = (side) => side === 'top' || side === 'bottom';
 
 // Ponto de ligação: meio do lado (retângulo), ponta (losango) ou ponto cardeal (círculo).
@@ -136,14 +144,6 @@ export function routeEdge(from, to, opts = {}) {
   return { points: dedupe(points), exitSide, entrySide, middle };
 }
 
-function labelPoint(points) {
-  const [a, b = a] = points;
-  const len = Math.hypot(b.x - a.x, b.y - a.y);
-  if (len === 0) return { x: a.x, y: a.y };
-  const d = Math.min(LABEL_OFFSET, len / 2);
-  return { x: a.x + ((b.x - a.x) / len) * d, y: a.y + ((b.y - a.y) / len) * d };
-}
-
 // Lados livres de um elemento, do mais perto ao mais longe do ponto de referência.
 function sidesByDistance(node, toward) {
   return [...SIDES].sort((a, b) => {
@@ -168,7 +168,7 @@ export function computeRoutes(d) {
     const route = routeEdge(from, to, { ...opts, mid: edge.mid });
     setOf(exits, from.id).add(route.exitSide);
     setOf(entries, to.id).add(route.entrySide);
-    routes.set(edge.id, { ...route, labelAt: labelPoint(route.points) });
+    routes.set(edge.id, { ...route, labelAt: pointAlong(route.points, 0.5) });
   };
 
   const valid = d.edges.filter((e) => byId.has(e.from) && byId.has(e.to));

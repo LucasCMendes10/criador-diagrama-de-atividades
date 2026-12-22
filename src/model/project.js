@@ -1,4 +1,4 @@
-import { createDiagram, randomId, nextId } from './diagram.js';
+import { createDiagram, randomId, nextId, clampSize } from './diagram.js';
 
 // Projeto (formato JSON version 2): várias abas, cada uma um diagrama independente.
 // { version, id, settings: { showArrows, useForm }, activeTabId, tabs: [{ id, name, nodes, edges, scenarios }] }
@@ -108,6 +108,8 @@ function normalizeNode(node) {
     if (key in n) n[key] = asText(n[key]);
   }
   delete n.name;
+  if (Number.isFinite(node.w) && Number.isFinite(node.h)) Object.assign(n, clampSize(n.type, node.w, node.h));
+  else { delete n.w; delete n.h; }
   return n;
 }
 

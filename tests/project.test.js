@@ -206,3 +206,22 @@ test('lados escolhidos e trecho do meio sobrevivem a salvar e abrir', () => {
   }));
   assert.deepEqual(bad.tabs[0].edges[0], { id: 'e1', from: 'a', to: 'b' });
 });
+
+test('w/h inválidos são removidos e grandes são limitados', () => {
+  const p = createProject();
+  p.tabs[0].nodes.push({ id: 'a', type: 'action', x: 0, y: 0, w: 'x', h: 50 });
+  p.tabs[0].nodes.push({ id: 'b', type: 'action', x: 0, y: 0, w: 9999, h: 9999 });
+  const back = deserializeProject(serializeProject(p));
+  const [a, b] = back.tabs[0].nodes;
+  assert.equal('w' in a || 'h' in a, false);
+  assert.equal(b.w, 480);
+  assert.equal(b.h, 320);
+});
+
+test('w/h sobrevivem ao salvar e abrir', () => {
+  const p = createProject();
+  p.tabs[0].nodes.push({ id: 'a', type: 'action', x: 0, y: 0, w: 240, h: 96 });
+  const [a] = deserializeProject(serializeProject(p)).tabs[0].nodes;
+  assert.equal(a.w, 240);
+  assert.equal(a.h, 96);
+});

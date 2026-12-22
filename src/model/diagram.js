@@ -16,6 +16,25 @@ export function nextId(items, prefix) {
   return `${prefix}${max + 1}`;
 }
 
+// Tamanho padrão (mínimo) e máximo de cada tipo de elemento. Círculos: largura = altura.
+export const NODE_LIMITS = {
+  start: { minW: 36, minH: 36, maxW: 96, maxH: 96 },
+  end: { minW: 36, minH: 36, maxW: 96, maxH: 96 },
+  action: { minW: 160, minH: 56, maxW: 480, maxH: 320 },
+  decision: { minW: 140, minH: 80, maxW: 480, maxH: 320 },
+};
+
+// Tamanho dentro dos limites do tipo; valor que não é número vira o padrão.
+export function clampSize(type, w, h) {
+  const lim = NODE_LIMITS[type] ?? NODE_LIMITS.action;
+  const fit = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : min);
+  if (type === 'start' || type === 'end') {
+    const side = fit(Math.max(Number.isFinite(w) ? w : 0, Number.isFinite(h) ? h : 0), lim.minW, lim.maxW);
+    return { w: side, h: side };
+  }
+  return { w: fit(w, lim.minW, lim.maxW), h: fit(h, lim.minH, lim.maxH) };
+}
+
 export function createDiagram() {
   return { nodes: [], edges: [], scenarios: [] };
 }

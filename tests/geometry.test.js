@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeSize, nodePort, routeEdge, computeRoutes, pointAlong, nearestSide } from '../src/ui/geometry.js';
+import { nodeSize, nodePort, routeEdge, computeRoutes, pointAlong, nearestSide, resizeNode } from '../src/ui/geometry.js';
+import { clampSize } from '../src/model/diagram.js';
 import { build, start, end, calcular, exibir, decision } from './helpers.js';
 
 const action = (x, y) => ({ type: 'action', x, y });
@@ -100,9 +101,42 @@ test('contador: se a saída false usa a ponta esquerda, a volta usa a direita', 
   assert.deepEqual(back.points[back.points.length - 1], { x: 70, y: 100 });
 });
 
-test('rótulo fica no primeiro trecho, perto da saída', () => {
-  const routes = computeRoutes(contadorPosicionado(300));
-  assert.deepEqual(routes.get('e3').labelAt, { x: 92, y: 100 });
+test('rótulo fica no meio da linha', () => {
+  const d = {
+    nodes: [{ id: 'd', type: 'decision', x: 0, y: 0 }, { id: 'a', type: 'action', x: 0, y: 300 }],
+    edges: [{ id: 'e', from: 'd', to: 'a', label: 'true' }],
+  };
+  assert.deepEqual(computeRoutes(d).get('e').labelAt, { x: 0, y: 156 });
+});
+
+test('nodeSize usa w/h do nó', () => {
+  assert.deepEqual(nodeSize({ type: 'action', w: 240, h: 96 }), { w: 240, h: 96 });
+  assert.deepEqual(nodeSize({ type: 'action' }), { w: 160, h: 56 });
+});
+
+test('clampSize limita e deixa círculos redondos', () => {
+  assert.deepEqual(clampSize('action', 10, 10), { w: 160, h: 56 });
+  assert.deepEqual(clampSize('action', 999, 999), { w: 480, h: 320 });
+  assert.deepEqual(clampSize('start', 60, 40), { w: 60, h: 60 });
+  assert.deepEqual(clampSize('decision', NaN, 90), { w: 140, h: 90 });
+});
+
+test('resizeNode mantém o canto oposto', () => {
+  const n = { type: 'action', x: 0, y: 0 };
+  assert.deepEqual(resizeNode(n, 'se', { x: 160, y: 60 }), { x: 40, y: 14, w: 240, h: 84 });
+  const r = resizeNode(n, 'nw', { x: -200, y: -100 });
+  assert.equal(r.x + r.w / 2, 80);
+  assert.equal(r.y + r.h / 2, 28);
+});
+
+test('resizeNode não passa do mínimo', () => {
+  const n = { type: 'action', x: 0, y: 0 };
+  assert.deepEqual(resizeNode(n, 'se', { x: 0, y: 0 }), { x: 0, y: 0, w: 160, h: 56 });
+});
+
+test('resizeNode de círculo cresce por igual', () => {
+  const r = resizeNode({ type: 'start', x: 0, y: 0 }, 'se', { x: 60, y: 20 });
+  assert.equal(r.w, r.h);
 });
 
 test('qualquer posição: só trechos retos e números finitos', () => {
