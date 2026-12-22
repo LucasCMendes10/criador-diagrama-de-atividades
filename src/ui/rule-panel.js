@@ -2,6 +2,7 @@ import { sanitizeHtml, htmlIsPlainish } from '../rule/sanitize.js';
 import { markdownToHtml, looksLikeMarkdown } from '../rule/markdown.js';
 
 const RULE_PLACEHOLDER = 'Descreva a regra de negócio que este diagrama representa.';
+const RULE_EMPTY_STUDENT = 'O professor não escreveu a regra de negócio deste exercício.';
 
 // Painel da regra de negócio da aba atual: editor sempre formatado, com negrito, itálico,
 // Inserir HTML e Markdown colado. Tudo o que entra passa pela limpeza do HTML.
@@ -27,13 +28,26 @@ export function createRulePanel(el, store) {
     editor.classList.toggle('is-empty', empty);
   };
 
+  // Modo aluno: a regra é o enunciado do professor, só para leitura.
+  function applyLock() {
+    const locked = store.settings.studentMode;
+    const note = el.querySelector('#rule-note');
+    note.hidden = !locked;
+    note.textContent = locked ? 'Enunciado do professor (só leitura)' : '';
+    toolbar.hidden = locked;
+    editor.setAttribute('contenteditable', String(!locked));
+    editor.dataset.placeholder = locked ? RULE_EMPTY_STUDENT : RULE_PLACEHOLDER;
+  }
+
   function show(rule) {
+    applyLock();
     const clean = sanitizeHtml(rule ?? '');
     if (editor.innerHTML !== clean) editor.innerHTML = clean;
     markEmpty();
   }
 
   function save() {
+    if (store.settings.studentMode) return;
     const rule = sanitizeHtml(editor.innerHTML);
     const group = ownStep ? undefined : `regra:${tabId()}`;
     store.update((d) => { d.rule = rule; }, { group });
@@ -82,7 +96,7 @@ export function createRulePanel(el, store) {
 
   editor.addEventListener('paste', (ev) => {
     const data = ev.clipboardData;
-    if (!data) return;
+    if (!data || store.settings.studentMode) return;
     ev.preventDefault();
     const html = data.getData('text/html');
     const text = data.getData('text/plain');

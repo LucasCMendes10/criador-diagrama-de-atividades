@@ -86,6 +86,9 @@ function main() {
   });
   const selectTab = (name) => sidePanel.show(name);
   createRulePanel(document.getElementById('panel-rule'), store);
+  // Arquivo do aluno abre com o enunciado (regra de negócio) à mostra.
+  if (store.settings.studentMode) sidePanel.show('rule');
+  store.subscribe((reason) => { if (reason === 'replace' && store.settings.studentMode) sidePanel.show('rule'); });
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });
   createTabsBar(document.getElementById('sheet-tabs'), store);

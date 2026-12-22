@@ -46,6 +46,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
 
   function renderList() {
     const d = store.get();
+    const locked = store.settings.studentMode; // modo aluno: só executar
     const items = d.scenarios.map((s) => {
       const result = results.get(s.id);
       const badge = result ? BADGES[result.status] : null;
@@ -65,26 +66,28 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
           ${resultDetail(result)}
           <div class="row">
             <button type="button" class="btn btn-primary" data-act="run">Executar</button>
-            <button type="button" class="btn" data-act="edit">Editar</button>
-            <button type="button" class="btn btn-danger" data-act="delete">Excluir</button>
+            ${locked ? '' : `<button type="button" class="btn" data-act="edit">Editar</button>
+            <button type="button" class="btn btn-danger" data-act="delete">Excluir</button>`}
           </div>
         </li>`;
     });
     el.innerHTML = `
       <h2>Cenários de teste</h2>
+      ${locked ? '<p class="rule-note">Cenários definidos pelo professor</p>' : ''}
       <p class="hint">Um cenário guarda valores de entrada e a saída esperada, para conferir se o fluxo segue a regra.</p>
       ${items.length ? `<ul class="scenario-list">${items.join('')}</ul>` : '<p class="empty-state">Nenhum cenário ainda.</p>'}
       <div class="row">
-        <button type="button" class="btn btn-primary" id="sc-new">Novo cenário</button>
+        ${locked ? '' : '<button type="button" class="btn btn-primary" id="sc-new">Novo cenário</button>'}
         <button type="button" class="btn" id="sc-run-all" ${items.length ? '' : 'disabled'}>Executar todos</button>
       </div>
       <p class="hint" id="sc-message"></p>`;
 
-    el.querySelector('#sc-new').addEventListener('click', () => { editing = 'new'; render(); });
+    el.querySelector('#sc-new')?.addEventListener('click', () => { editing = 'new'; render(); });
     el.querySelector('#sc-run-all').addEventListener('click', runAll);
     el.querySelectorAll('.scenario').forEach((li) => {
       const id = li.dataset.id;
       li.querySelector('[data-act="run"]').addEventListener('click', () => runOne(id));
+      if (locked) return;
       li.querySelector('[data-act="edit"]').addEventListener('click', () => { editing = id; render(); });
       confirmingButton(li.querySelector('[data-act="delete"]'), 'Excluir', 'Clique de novo para excluir', () => {
         results.delete(id);

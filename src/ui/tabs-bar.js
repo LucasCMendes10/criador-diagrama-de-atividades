@@ -30,6 +30,7 @@ export function createTabsBar(el, store) {
   function render() {
     const p = store.project;
     const running = store.mode !== 'edit';
+    const locked = store.settings.studentMode; // modo aluno: abas não mudam (regra e cenários vão junto)
     el.replaceChildren();
 
     for (const tab of p.tabs) {
@@ -56,13 +57,13 @@ export function createTabsBar(el, store) {
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', String(active));
       btn.textContent = tab.name;
-      btn.title = 'Clique para abrir; duplo clique para renomear';
+      btn.title = locked ? 'Clique para abrir' : 'Clique para abrir; duplo clique para renomear';
       btn.disabled = running && !active;
       btn.addEventListener('click', () => { closeMenu(); store.setActiveTab(tab.id); });
-      btn.addEventListener('dblclick', () => startRename(tab.id));
+      if (!locked) btn.addEventListener('dblclick', () => startRename(tab.id));
       el.append(btn);
 
-      if (active) {
+      if (active && !locked) {
         const more = document.createElement('button');
         more.type = 'button';
         more.className = 'sheet-tab-more';
@@ -80,6 +81,7 @@ export function createTabsBar(el, store) {
       }
     }
 
+    if (locked) return;
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'sheet-tab-add';

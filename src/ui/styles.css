@@ -808,3 +808,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .html-dialog { width: min(640px, calc(100vw - 32px)); }
 .html-dialog textarea { width: 100%; padding: 10px 12px; font: 15px/1.5 var(--code-font); border: 2px solid var(--rule); border-radius: 8px; resize: vertical; }
 .html-dialog textarea:focus { border-color: var(--select); outline: none; }
+
+/* Modo aluno */
+.file-menu-list button:disabled { opacity: 0.45; cursor: not-allowed; background: none; }
+.export-dialog .export-student { display: flex; margin: 4px 0 14px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: #eef4fb; }

@@ -205,13 +205,13 @@ function pngBlob({ svg, width, height }) {
   });
 }
 
-export async function exportTabs(store, template, canvas, tabIds, format) {
+export async function exportTabs(store, template, canvas, tabIds, format, { studentMode = false } = {}) {
   const tabs = store.project.tabs.filter((t) => tabIds.includes(t.id));
   if (tabs.length === 0) return;
   if (format === 'html') {
     const name = tabs.length === 1 ? safeFileName(tabs[0].name, 'html') : 'projeto.html';
-    download(name, projectHtml(template, subsetProject(store.project, tabIds)));
-    showToast('HTML exportado');
+    download(name, projectHtml(template, subsetProject(store.project, tabIds, { studentMode })));
+    showToast(studentMode || store.settings.studentMode ? 'HTML exportado em modo aluno' : 'HTML exportado');
     return;
   }
   try {
@@ -252,6 +252,8 @@ export function openExportDialog(store, template, canvas) {
         <label class="check"><input type="radio" name="format" value="svg"> SVG (só o desenho, um arquivo por aba)</label>
         <label class="check"><input type="radio" name="format" value="png"> PNG (só o desenho, um arquivo por aba)</label>
       </fieldset>
+      <label class="check export-student" id="export-student"><input type="checkbox" name="student"
+        ${store.settings.studentMode ? 'checked disabled' : ''}> Modo aluno: regra de negócio e cenários só para leitura</label>
       <div class="row">
         <button type="submit" class="btn btn-primary" value="export">Exportar</button>
         <button type="submit" class="btn" value="cancel">Cancelar</button>
@@ -271,13 +273,19 @@ export function openExportDialog(store, template, canvas) {
   allBox.addEventListener('change', () => {
     for (const box of tabBoxes) box.checked = allBox.checked;
   });
-  dialog.addEventListener('change', sync);
+  const studentRow = dialog.querySelector('#export-student');
+  const syncStudent = () => {
+    studentRow.hidden = dialog.querySelector('input[name="format"]:checked').value !== 'html';
+  };
+  dialog.addEventListener('change', () => { sync(); syncStudent(); });
+  syncStudent();
   dialog.addEventListener('close', () => {
     const ids = selected();
     const format = dialog.querySelector('input[name="format"]:checked').value;
+    const studentMode = dialog.querySelector('input[name="student"]').checked;
     const go = dialog.returnValue === 'export';
     dialog.remove();
-    if (go) exportTabs(store, template, canvas, ids, format);
+    if (go) exportTabs(store, template, canvas, ids, format, { studentMode });
   });
   sync();
   dialog.showModal();
@@ -347,7 +355,17 @@ export function installFileActions(container, { store, canvas, template, newProj
     afterChoice(() => { if (editing()) store.replace(newProject(), { fileHandle: null }); }));
   confirmingButton(container.querySelector('#file-open'), 'Abrir projeto', 'Clique de novo para substituir o atual',
     afterChoice(() => { if (editing()) openProjectWithPicker(store, openInput); }));
-  container.querySelector('#file-bring').addEventListener('click', afterChoice(() => { if (editing()) bringInput.click(); }));
+  container.querySelector('#file-bring').addEventListener('click', afterChoice(() => {
+    if (editing() && !store.settings.studentMode) bringInput.click();
+  }));
+  // Modo aluno: trazer abas misturaria exercícios; fica desligado.
+  const bringBtn = container.querySelector('#file-bring');
+  const syncBring = () => {
+    bringBtn.disabled = Boolean(store.settings.studentMode);
+    bringBtn.title = bringBtn.disabled ? 'Indisponível no modo aluno' : '';
+  };
+  store.subscribe((reason) => { if (reason === 'replace' || reason === 'history') syncBring(); });
+  syncBring();
   openInput.addEventListener('change', () => {
     if (openInput.files[0]) openProjectFile(openInput.files[0], store);
     openInput.value = '';
