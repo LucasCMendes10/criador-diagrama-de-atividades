@@ -20,6 +20,12 @@ export function inputProblem(raw) {
   return null;
 }
 
+// Resposta digitada na janela de valor durante a execução: vazia não vale.
+export function askProblem(raw) {
+  if (!String(raw ?? '').trim()) return 'Digite um valor para continuar';
+  return inputProblem(raw);
+}
+
 // Texto de um Value como o aluno vê: números com no máximo 10 casas, sem zeros à direita.
 export function formatValue(v) {
   if (v.type === 'number') return String(Number(v.value.toFixed(10)));

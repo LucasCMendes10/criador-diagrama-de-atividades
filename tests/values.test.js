@@ -50,3 +50,12 @@ test('inputProblem: vírgula decimal é recusada com dica', async () => {
   assert.equal(inputProblem('Ana'), null);
   assert.equal(inputProblem('a,b'), null);
 });
+
+test('askProblem recusa resposta vazia', async () => {
+  const { askProblem } = await import('../src/lang/values.js');
+  assert.equal(askProblem(''), 'Digite um valor para continuar');
+  assert.equal(askProblem('   '), 'Digite um valor para continuar');
+  assert.match(askProblem('3,5'), /use ponto/);
+  assert.equal(askProblem('3'), null);
+  assert.equal(askProblem('Ana'), null);
+});

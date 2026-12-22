@@ -1,7 +1,7 @@
 import { createRun } from '../engine/interpreter.js';
 import { receberVariables } from '../engine/analysis.js';
 import { validate, hasErrors, RUN_ONLY_CODES } from '../engine/validator.js';
-import { formatValue, inputProblem } from '../lang/values.js';
+import { formatValue, inputProblem, askProblem } from '../lang/values.js';
 import { getNode } from '../model/diagram.js';
 import { svgEl } from './canvas.js';
 import { pointAlong, nodeSize } from './geometry.js';
@@ -195,7 +195,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
       };
       dialog.querySelector('form').addEventListener('submit', (ev) => {
         ev.preventDefault();
-        const problem = inputProblem(input.value);
+        const problem = askProblem(input.value);
         if (problem) {
           dialog.querySelector('.ask-error').textContent = problem;
           input.focus();
