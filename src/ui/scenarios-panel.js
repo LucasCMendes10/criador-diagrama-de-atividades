@@ -103,7 +103,7 @@ export function createScenariosPanel(el, store, runner, { selectTab } = {}) {
       <form id="sc-form">
         <div class="field">
           <label for="sc-name">Nome</label>
-          <input type="text" id="sc-name" value="${esc(s.name)}" placeholder="Menor de idade" autocomplete="off">
+          <input type="text" id="sc-name" value="${esc(s.name)}" placeholder="Nome do Cenário" autocomplete="off">
         </div>
         <h3>Valores de entrada</h3>
         ${vars.length ? vars.map((v) => `
