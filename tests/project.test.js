@@ -13,7 +13,7 @@ test('createProject: versão 2, uma aba vazia, setas ligadas', () => {
   assert.equal(p.version, PROJECT_VERSION);
   assert.equal(PROJECT_VERSION, 2);
   assert.equal(typeof p.id, 'string');
-  assert.deepEqual(p.settings, { showArrows: true, useForm: true });
+  assert.deepEqual(p.settings, { showArrows: true, useForm: true, studentMode: false });
   assert.deepEqual(names(p), ['Diagrama 1']);
   assert.equal(p.activeTabId, p.tabs[0].id);
   const tab = getActiveTab(p);
@@ -162,7 +162,7 @@ test('deserializeProject normaliza dados vindos de fora (plugin)', () => {
   }));
   const tab = p.tabs[0];
   assert.equal(p.activeTabId, 't1');
-  assert.deepEqual(p.settings, { showArrows: true, useForm: true });
+  assert.deepEqual(p.settings, { showArrows: true, useForm: true, studentMode: false });
   assert.equal(tab.nodes[0].text, '5');
   assert.ok(!('name' in tab.nodes[1]));
   assert.deepEqual(tab.scenarios[0], { id: 's1', name: 'x', inputs: { idade: '17' }, expectedOutputs: [], hideExpected: false });
@@ -224,4 +224,59 @@ test('w/h sobrevivem ao salvar e abrir', () => {
   const [a] = deserializeProject(serializeProject(p)).tabs[0].nodes;
   assert.equal(a.w, 240);
   assert.equal(a.h, 96);
+});
+
+test('aba nova começa com regra vazia', () => {
+  assert.equal(createProject().tabs[0].rule, '');
+});
+
+test('arquivo sem regra nem modo aluno abre com regra vazia e modo normal', () => {
+  const p = createProject();
+  delete p.tabs[0].rule;
+  delete p.settings.studentMode;
+  const back = deserializeProject(serializeProject(p));
+  assert.equal(back.tabs[0].rule, '');
+  assert.equal(back.settings.studentMode, false);
+});
+
+test('regra sobrevive a salvar e abrir', () => {
+  const p = createProject();
+  p.tabs[0].rule = '<p><strong>Maior</strong> de idade</p>';
+  assert.equal(deserializeProject(serializeProject(p)).tabs[0].rule, '<p><strong>Maior</strong> de idade</p>');
+});
+
+test('regra não-texto vira texto', () => {
+  const p = createProject();
+  p.tabs[0].rule = 42;
+  assert.equal(deserializeProject(serializeProject(p)).tabs[0].rule, '42');
+});
+
+test('studentMode sobrevive a salvar e abrir', () => {
+  const p = createProject();
+  p.settings.studentMode = true;
+  assert.equal(deserializeProject(serializeProject(p)).settings.studentMode, true);
+});
+
+test('subsetProject liga o modo aluno', () => {
+  const p = createProject();
+  const sub = subsetProject(p, [p.tabs[0].id], { studentMode: true });
+  assert.equal(sub.settings.studentMode, true);
+  assert.equal(p.settings.studentMode, false);
+  assert.equal(subsetProject(p, [p.tabs[0].id]).settings.studentMode, false);
+});
+
+test('subsetProject de projeto em modo aluno continua em modo aluno mesmo sem pedir', () => {
+  const p = createProject();
+  p.settings.studentMode = true;
+  assert.equal(subsetProject(p, [p.tabs[0].id], { studentMode: false }).settings.studentMode, true);
+});
+
+test('duplicar e trazer abas levam a regra', () => {
+  const p = createProject();
+  p.tabs[0].rule = '<p>regra</p>';
+  const copy = duplicateTab(p, p.tabs[0].id);
+  assert.equal(copy.rule, '<p>regra</p>');
+  const other = createProject();
+  mergeTabs(other, p);
+  assert.equal(other.tabs[1].rule, '<p>regra</p>');
 });

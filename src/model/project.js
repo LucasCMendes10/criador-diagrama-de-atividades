@@ -1,10 +1,11 @@
 import { createDiagram, randomId, nextId, clampSize } from './diagram.js';
 
 // Projeto (formato JSON version 2): várias abas, cada uma um diagrama independente.
-// { version, id, settings: { showArrows, useForm }, activeTabId, tabs: [{ id, name, nodes, edges, scenarios }] }
+// { version, id, settings: { showArrows, useForm, studentMode }, activeTabId,
+//   tabs: [{ id, name, rule, nodes, edges, scenarios }] }  (rule: HTML da regra de negócio)
 
 export const PROJECT_VERSION = 2;
-const PROJECT_SETTINGS = { showArrows: true, useForm: true };
+const PROJECT_SETTINGS = { showArrows: true, useForm: true, studentMode: false };
 const NOT_A_PROJECT = 'Este arquivo não é um projeto desta ferramenta';
 
 const clone = (v) => structuredClone(v);
@@ -26,7 +27,7 @@ function uniqueName(p, name) {
 
 export function createTab(p, name) {
   // Começa vazia: o aluno precisa lembrar de colocar a entrada e a saída.
-  return { id: nextId(p.tabs, 't'), name: name ?? freeTabName(p), ...createDiagram() };
+  return { id: nextId(p.tabs, 't'), name: name ?? freeTabName(p), rule: '', ...createDiagram() };
 }
 
 export function createProject() {
@@ -85,9 +86,12 @@ export function mergeTabs(p, other) {
   return other.tabs.length;
 }
 
-export function subsetProject(p, tabIds) {
+// Projeto só com as abas escolhidas. studentMode liga o modo aluno; um projeto que já está
+// em modo aluno nunca sai dele.
+export function subsetProject(p, tabIds, { studentMode = false } = {}) {
   const tabs = p.tabs.filter((t) => tabIds.includes(t.id)).map(clone);
-  return { version: PROJECT_VERSION, id: randomId(), settings: { ...p.settings }, activeTabId: tabs[0]?.id ?? null, tabs };
+  const settings = { ...p.settings, studentMode: Boolean(p.settings.studentMode || studentMode) };
+  return { version: PROJECT_VERSION, id: randomId(), settings, activeTabId: tabs[0]?.id ?? null, tabs };
 }
 
 export function serializeProject(p) {
@@ -141,6 +145,7 @@ function normalizeTab(tab, i) {
   return {
     id: asText(tab.id) || `t${i + 1}`,
     name: asText(tab.name).trim() || `Diagrama ${i + 1}`,
+    rule: asText(tab.rule),
     nodes: tab.nodes.map(normalizeNode),
     edges: tab.edges.map(normalizeEdge),
     scenarios: Array.isArray(tab.scenarios) ? tab.scenarios.map(normalizeScenario) : [],
