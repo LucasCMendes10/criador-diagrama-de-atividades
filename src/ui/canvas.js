@@ -56,19 +56,19 @@ function renderNodeShape(node) {
     g.append(svgEl('rect', { class: 'shape', x: -w / 2, y: -h / 2, width: w, height: h, rx: 8 }));
     const verb = VERB_HINT[node.verb] ?? 'ação';
     const text = (node.text ?? '').trim();
-    g.append(svgEl('text', { class: 'verb', x: -w / 2 + 10, y: -h / 2 + 19 }, verb));
-    const maxChars = Math.max(4, Math.floor((w - 18) / 7.4));
-    const maxLines = Math.max(1, Math.floor((h - 38) / 18));
+    g.append(svgEl('text', { class: 'verb', x: -w / 2 + 10, y: -h / 2 + 20 }, verb));
+    const maxChars = Math.max(4, Math.floor((w - 20) / 9.6));
+    const maxLines = Math.max(1, Math.floor((h - 44) / 20));
     const lines = text ? wrapText(text, maxChars, maxLines) : ['escreva a ação'];
     lines.forEach((line, i) => {
-      g.append(svgEl('text', { class: `code${text ? '' : ' placeholder'}`, x: -w / 2 + 10, y: -h / 2 + 41 + i * 18 }, line));
+      g.append(svgEl('text', { class: `code${text ? '' : ' placeholder'}`, x: -w / 2 + 10, y: -h / 2 + 46 + i * 20 }, line));
     });
     title.textContent = `${verb} ${text}`;
   } else if (node.type === 'decision') {
     g.append(svgEl('polygon', { class: 'shape', points: `0,${-h / 2} ${w / 2},0 0,${h / 2} ${-w / 2},0` }));
     const cond = (node.condition ?? '').trim();
-    const maxChars = Math.max(4, Math.floor((w - 28) / 8));
-    g.append(svgEl('text', { class: `code${cond ? '' : ' placeholder'}`, y: 5, 'text-anchor': 'middle' },
+    const maxChars = Math.max(4, Math.floor((w - 36) / 9.6));
+    g.append(svgEl('text', { class: `code${cond ? '' : ' placeholder'}`, y: 6, 'text-anchor': 'middle' },
       cond ? truncate(cond, maxChars) : 'condição'));
     title.textContent = cond || 'Condição';
   }

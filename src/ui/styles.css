@@ -359,9 +359,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .node-action .shape, .node-decision .shape { fill: var(--card); stroke: #9fb0ba; stroke-width: 1.5; }
 
-.node .verb { font: 600 11px var(--ui-font); fill: var(--muted); }
+.node .verb { font: 600 13px var(--ui-font); fill: var(--muted); }
 
-.node .code { font: 13px var(--code-font); fill: var(--ink); }
+.node .code { font: 16px var(--code-font); fill: var(--ink); }
 
 .node .code.placeholder { fill: #9aa7af; font-style: italic; }
 

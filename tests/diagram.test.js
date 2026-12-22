@@ -223,5 +223,5 @@ test('pasteClip cola entrada repetida', () => {
 
 test('clipBounds dá o canto superior esquerdo do grupo', () => {
   const { d, a, c } = fluxo();
-  assert.deepEqual(clipBounds(copyNodes(d, [a.id, c.id])), { minX: -80, minY: 72 });
+  assert.deepEqual(clipBounds(copyNodes(d, [a.id, c.id])), { minX: -96, minY: 68 });
 });

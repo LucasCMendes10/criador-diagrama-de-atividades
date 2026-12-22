@@ -20,8 +20,8 @@ export function nextId(items, prefix) {
 export const NODE_LIMITS = {
   start: { minW: 36, minH: 36, maxW: 96, maxH: 96 },
   end: { minW: 36, minH: 36, maxW: 96, maxH: 96 },
-  action: { minW: 160, minH: 56, maxW: 480, maxH: 320 },
-  decision: { minW: 140, minH: 80, maxW: 480, maxH: 320 },
+  action: { minW: 192, minH: 64, maxW: 480, maxH: 320 },
+  decision: { minW: 168, minH: 88, maxW: 480, maxH: 320 },
 };
 
 // Tamanho dentro dos limites do tipo; valor que não é número vira o padrão.

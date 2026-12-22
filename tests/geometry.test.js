@@ -5,6 +5,7 @@ import { clampSize } from '../src/model/diagram.js';
 import { nodesInRect } from '../src/ui/selection.js';
 import { build, start, end, calcular, exibir, decision } from './helpers.js';
 
+// Tamanhos padrão: ação 192×64, losango 168×88, círculos 36.
 const action = (x, y) => ({ type: 'action', x, y });
 const xy = (points) => points.map((p) => [p.x, p.y]);
 
@@ -20,14 +21,14 @@ function assertOrthogonal(points) {
 test('nodeSize por tipo', () => {
   assert.deepEqual(nodeSize({ type: 'start' }), { w: 36, h: 36 });
   assert.deepEqual(nodeSize({ type: 'end' }), { w: 36, h: 36 });
-  assert.deepEqual(nodeSize({ type: 'action' }), { w: 160, h: 56 });
-  assert.deepEqual(nodeSize({ type: 'decision' }), { w: 140, h: 80 });
+  assert.deepEqual(nodeSize({ type: 'action' }), { w: 192, h: 64 });
+  assert.deepEqual(nodeSize({ type: 'decision' }), { w: 168, h: 88 });
 });
 
 test('nodePort: meio dos lados, pontas do losango, pontos cardeais do círculo', () => {
-  assert.deepEqual(nodePort(action(0, 0), 'right'), { x: 80, y: 0 });
-  assert.deepEqual(nodePort(action(0, 0), 'bottom'), { x: 0, y: 28 });
-  assert.deepEqual(nodePort({ type: 'decision', x: 0, y: 0 }, 'left'), { x: -70, y: 0 });
+  assert.deepEqual(nodePort(action(0, 0), 'right'), { x: 96, y: 0 });
+  assert.deepEqual(nodePort(action(0, 0), 'bottom'), { x: 0, y: 32 });
+  assert.deepEqual(nodePort({ type: 'decision', x: 0, y: 0 }, 'left'), { x: -84, y: 0 });
   assert.deepEqual(nodePort({ type: 'start', x: 0, y: 0 }, 'top'), { x: 0, y: -18 });
 });
 
@@ -35,26 +36,26 @@ test('destino abaixo e alinhado: reta', () => {
   const r = routeEdge(action(0, 0), action(0, 300));
   assert.equal(r.exitSide, 'bottom');
   assert.equal(r.entrySide, 'top');
-  assert.deepEqual(xy(r.points), [[0, 28], [0, 272]]);
+  assert.deepEqual(xy(r.points), [[0, 32], [0, 268]]);
 });
 
 test('destino abaixo e desalinhado: Z com dobra no meio', () => {
   const r = routeEdge(action(0, 0), action(200, 300));
-  assert.deepEqual(xy(r.points), [[0, 28], [0, 150], [200, 150], [200, 272]]);
+  assert.deepEqual(xy(r.points), [[0, 32], [0, 150], [200, 150], [200, 268]]);
 });
 
 test('destino ao lado: sai e entra pelas laterais', () => {
   const r = routeEdge(action(0, 0), action(300, 40));
   assert.equal(r.exitSide, 'right');
   assert.equal(r.entrySide, 'left');
-  assert.deepEqual(xy(r.points), [[80, 0], [150, 0], [150, 40], [220, 40]]);
+  assert.deepEqual(xy(r.points), [[96, 0], [150, 0], [150, 40], [204, 40]]);
 });
 
 test('linha de volta (destino acima): contorna pela esquerda', () => {
   const r = routeEdge(action(0, 300), action(0, 0));
   assert.equal(r.exitSide, 'left');
   assert.equal(r.entrySide, 'left');
-  assert.deepEqual(xy(r.points), [[-80, 300], [-120, 300], [-120, 0], [-80, 0]]);
+  assert.deepEqual(xy(r.points), [[-96, 300], [-136, 300], [-136, 0], [-96, 0]]);
 });
 
 test('losango: as duas saídas não usam a mesma ponta', () => {
@@ -69,7 +70,7 @@ test('losango: as duas saídas não usam a mesma ponta', () => {
   const f = routes.get('e2');
   assert.notEqual(t.exitSide, f.exitSide);
   assert.equal(f.exitSide, 'right');
-  assert.deepEqual(xy(f.points), [[70, 0], [120, 0], [120, 300], [80, 300]]);
+  assert.deepEqual(xy(f.points), [[84, 0], [136, 0], [136, 300], [96, 300]]);
   assertOrthogonal(f.points);
 });
 
@@ -90,7 +91,7 @@ test('contador: a linha de volta entra pela ponta esquerda do losango', () => {
   const back = computeRoutes(contadorPosicionado(300)).get('e6');
   assert.equal(back.exitSide, 'left');
   assert.equal(back.entrySide, 'left');
-  assert.deepEqual(back.points[back.points.length - 1], { x: -70, y: 100 });
+  assert.deepEqual(back.points[back.points.length - 1], { x: -84, y: 100 });
 });
 
 test('contador: se a saída false usa a ponta esquerda, a volta usa a direita', () => {
@@ -99,7 +100,7 @@ test('contador: se a saída false usa a ponta esquerda, a volta usa a direita', 
   const back = routes.get('e6');
   assert.equal(back.exitSide, 'right');
   assert.equal(back.entrySide, 'right');
-  assert.deepEqual(back.points[back.points.length - 1], { x: 70, y: 100 });
+  assert.deepEqual(back.points[back.points.length - 1], { x: 84, y: 100 });
 });
 
 test('rótulo fica no meio da linha', () => {
@@ -112,27 +113,27 @@ test('rótulo fica no meio da linha', () => {
 
 test('nodeSize usa w/h do nó', () => {
   assert.deepEqual(nodeSize({ type: 'action', w: 240, h: 96 }), { w: 240, h: 96 });
-  assert.deepEqual(nodeSize({ type: 'action' }), { w: 160, h: 56 });
+  assert.deepEqual(nodeSize({ type: 'action' }), { w: 192, h: 64 });
 });
 
 test('clampSize limita e deixa círculos redondos', () => {
-  assert.deepEqual(clampSize('action', 10, 10), { w: 160, h: 56 });
+  assert.deepEqual(clampSize('action', 10, 10), { w: 192, h: 64 });
   assert.deepEqual(clampSize('action', 999, 999), { w: 480, h: 320 });
   assert.deepEqual(clampSize('start', 60, 40), { w: 60, h: 60 });
-  assert.deepEqual(clampSize('decision', NaN, 90), { w: 140, h: 90 });
+  assert.deepEqual(clampSize('decision', NaN, 90), { w: 168, h: 90 });
 });
 
 test('resizeNode mantém o canto oposto', () => {
   const n = { type: 'action', x: 0, y: 0 };
-  assert.deepEqual(resizeNode(n, 'se', { x: 160, y: 60 }), { x: 40, y: 14, w: 240, h: 84 });
+  assert.deepEqual(resizeNode(n, 'se', { x: 160, y: 60 }), { x: 30, y: 16, w: 252, h: 96 });
   const r = resizeNode(n, 'nw', { x: -200, y: -100 });
-  assert.equal(r.x + r.w / 2, 80);
-  assert.equal(r.y + r.h / 2, 28);
+  assert.equal(r.x + r.w / 2, 96);
+  assert.equal(r.y + r.h / 2, 32);
 });
 
 test('resizeNode não passa do mínimo', () => {
   const n = { type: 'action', x: 0, y: 0 };
-  assert.deepEqual(resizeNode(n, 'se', { x: 0, y: 0 }), { x: 0, y: 0, w: 160, h: 56 });
+  assert.deepEqual(resizeNode(n, 'se', { x: 0, y: 0 }), { x: 0, y: 0, w: 192, h: 64 });
 });
 
 test('resizeNode de círculo cresce por igual', () => {
@@ -174,7 +175,7 @@ test('losango: duas saídas para o mesmo lado não se sobrepõem', () => {
     assert.equal(f.exitSide, 'bottom');
     assert.notDeepEqual(t.labelAt, f.labelAt);
     assertOrthogonal(f.points);
-    assert.deepEqual(f.points[f.points.length - 1], { x: 300 * sign - 80 * sign, y: 120 });
+    assert.deepEqual(f.points[f.points.length - 1], { x: 300 * sign - 96 * sign, y: 120 });
   }
 });
 
@@ -190,17 +191,17 @@ test('lados escolhidos na linha são respeitados', () => {
 
 test('trecho do meio de um Z vertical segue o mid, limitado entre as pontas', () => {
   const r = routeEdge(action(0, 0), action(200, 300), { mid: 100 });
-  assert.deepEqual(xy(r.points), [[0, 28], [0, 100], [200, 100], [200, 272]]);
+  assert.deepEqual(xy(r.points), [[0, 32], [0, 100], [200, 100], [200, 268]]);
   assert.equal(r.middle.axis, 'y');
   assert.deepEqual(r.middle.a, { x: 0, y: 100 });
   assert.deepEqual(r.middle.b, { x: 200, y: 100 });
   const far = routeEdge(action(0, 0), action(200, 300), { mid: 999 });
-  assert.equal(far.points[1].y, 272);
+  assert.equal(far.points[1].y, 268);
 });
 
 test('trecho do meio de um Z lateral anda no eixo x', () => {
   const r = routeEdge(action(0, 0), action(300, 40), { mid: 120 });
-  assert.deepEqual(xy(r.points), [[80, 0], [120, 0], [120, 40], [220, 40]]);
+  assert.deepEqual(xy(r.points), [[96, 0], [120, 0], [120, 40], [204, 40]]);
   assert.equal(r.middle.axis, 'x');
 });
 
@@ -209,12 +210,12 @@ test('contorno de volta: mid só pode ir mais para fora', () => {
   assert.equal(r.points[1].x, -300);
   assert.equal(r.middle.axis, 'x');
   const inside = routeEdge(action(0, 300), action(0, 0), { mid: 0 });
-  assert.equal(inside.points[1].x, -120);
+  assert.equal(inside.points[1].x, -136);
 });
 
 test('reta e L ignoram o mid e não têm trecho do meio', () => {
   const straight = routeEdge(action(0, 0), action(0, 300), { mid: 50 });
-  assert.deepEqual(xy(straight.points), [[0, 28], [0, 272]]);
+  assert.deepEqual(xy(straight.points), [[0, 32], [0, 268]]);
   assert.equal(straight.middle, null);
   const l = routeEdge(action(0, 0), action(300, 300), { exitSide: 'right', entrySide: 'top', mid: 10 });
   assert.equal(l.points.length, 3);
@@ -271,7 +272,7 @@ test('dropSide: só escolhe lado perto da borda ou fora do elemento', async () =
   const b = action(0, 200);
   assert.equal(dropSide(b, { x: 10, y: 205 }), null);
   assert.equal(dropSide(b, { x: 0, y: 176 }), 'top');
-  assert.equal(dropSide(b, { x: -75, y: 200 }), 'left');
+  assert.equal(dropSide(b, { x: -85, y: 200 }), 'left');
   assert.equal(dropSide(b, { x: 0, y: 260 }), 'bottom');
   assert.equal(dropSide(b, { x: 300, y: 200 }), 'right');
 });
