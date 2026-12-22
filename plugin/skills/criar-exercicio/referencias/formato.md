@@ -46,6 +46,7 @@ python3 scripts/montar.py DESCRICAO.json [--saida PASTA] [--nome ARQUIVO.html]
 - `--aluno`: modo aluno (regra e cenários só para leitura; saídas esperadas escondidas); arquivo `<…> (aluno).html`.
 - `--sem-diagrama` (com `--aluno`): o aluno começa sem diagrama.
 - `--adicionar-a ARQ.html`: grava `ARQ (com novos exercícios).html` com as abas de `ARQ` e as novas (nome repetido ganha " (2)"); recusa arquivo em modo aluno.
+- Nunca grava por cima: se o arquivo já existe, cria `nome (2).html`, `nome (3).html`… e imprime o nome usado. `--sobrescrever` grava por cima (use só para o arquivo que você mesmo acabou de gerar).
 - Imprime o caminho do arquivo gravado; erro: mensagem e código 1.
 
 ## `verificar.mjs`

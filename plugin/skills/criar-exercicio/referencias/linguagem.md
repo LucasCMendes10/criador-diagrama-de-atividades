@@ -21,13 +21,15 @@ O diagrama usa só estes elementos. Qualquer coisa fora disto a ferramenta recus
 - Operadores: `+ - * / %` e parênteses; `-x` vale.
 - **Ordem da matemática:** `n1 + n2 / 2` divide só `n2`. Para média, `(n1 + n2) / 2`.
 - `+` com texto **junta** (`"Nota: " + 7` → `Nota: 7`); `- * / %` só com números (texto com número é erro).
+- **Armadilha:** a conta vai da esquerda para a direita, então `"Soma: " + a + b` com a=2, b=3 mostra `Soma: 23` (junta o texto com 2 e depois com 3). Use `"Soma: " + (a + b)` → `Soma: 5`.
+- Um texto não pode conter a própria aspa (não há escape): use a outra aspa (`'Ele disse "oi"'`).
 - Divisão por zero é erro na execução.
 - Não existe: `++`, `+=`, `nao`/`not`, booleanos, listas, funções, outros verbos.
 
 ## Condições (só nos losangos)
 - Comparações: `=` (ou `==`), `!=`, `<`, `>`, `<=`, `>=`.
 - Juntar: `e`, `ou` (o `e` vale antes do `ou`; use parênteses). Ex.: `idade >= 16 e idade < 70`.
-- Comparar texto com número é erro. Texto com texto compara pela ordem do português.
+- Comparar texto com número é erro. Texto com texto: `=` e `!=` comparam exatamente (maiúsculas contam: `"Sim" = "sim"` é false); `<` e `>` usam a ordem do português.
 
 ## Nomes de variáveis
 - Só letras **sem acento**, números e `_`; não começa com número. `nota_1` sim; `média`, `1nota` não.
@@ -37,6 +39,7 @@ O diagrama usa só estes elementos. Qualquer coisa fora disto a ferramenta recus
 ## Valores digitados (entradas dos cenários)
 - O tipo vem do valor: `"18"` vira número, `"Ana"` vira texto. Sempre escreva as entradas como texto JSON (`"18"`).
 - Decimal com ponto (`"7.5"`).
+- Toda variável recebida precisa de valor no cenário: entrada vazia conta como valor faltando ("O cenário não tem valor para …").
 
 ## O que `exibir` mostra (saídas esperadas dos cenários)
 - Texto sem as aspas: `exibir "maior de idade"` → `maior de idade`.
@@ -47,7 +50,8 @@ O diagrama usa só estes elementos. Qualquer coisa fora disto a ferramenta recus
 ## Laços
 - Um laço é uma condição com um caminho que volta para ela. Ex. (contar de 1 a 10): `c = 0` → losango `c < 10` → true: `c = c + 1` → `exibir c` → volta ao losango; false → saída.
 - Algo dentro do laço precisa mudar as variáveis da condição (senão: aviso e laço infinito).
-- Mais de 100 voltas num laço é tratado como laço infinito — planeje cenários com menos de 100 voltas.
+- Mais de 100 voltas num laço é tratado como laço infinito, e uma execução para depois de 10.000 passos no total — planeje cenários com menos de 100 voltas por laço.
+- O laço também pode começar num retângulo ("repita até"): ação(ões) → losango que volta para a primeira ação ou sai.
 - Laço dentro de laço funciona (a contagem de voltas recomeça a cada entrada no laço de dentro).
 
 ## O que a conferência aponta

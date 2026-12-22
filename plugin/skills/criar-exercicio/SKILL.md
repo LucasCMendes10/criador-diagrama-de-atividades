@@ -20,13 +20,13 @@ O professor descreve uma regra de negócio; você entrega o `.html` da ferrament
    - `regra`: enunciado em HTML simples para iniciantes, em português — o que ler, o que calcular e o que mostrar, com os textos exatos entre aspas (`<code>"maior de idade"</code>`). Não entregue o diagrama no enunciado.
    - `passos` e `ligacoes`: o diagrama de resposta na linguagem do aluno (`referencias/linguagem.md`). Uma entrada, uma saída; todo caminho chega na saída.
    - `cenarios`: cubra **todos os caminhos** e os **valores de limite** (ex.: idade 17, 18 e 19 para "18 anos ou mais"); `saidas` é exatamente o que cada `exibir` mostra, na ordem (veja o formato dos números em `linguagem.md`).
-3. **Monte:** `python3 <pasta da skill>/scripts/montar.py descricao.json --saida <pasta>`. Se recusar, corrija a descrição conforme a mensagem e monte de novo.
+3. **Monte:** `python3 <pasta da skill>/scripts/montar.py descricao.json --saida <pasta>`. Se recusar, corrija a descrição conforme a mensagem e monte de novo. O script nunca grava por cima de um arquivo existente (cria `nome (2).html`); ao montar de novo depois de corrigir, use `--sobrescrever` para substituir o arquivo que **você** acabou de gerar.
 4. **Confira** (se houver Node — `node --version`): `node <pasta da skill>/scripts/verificar.mjs <arquivo.html>`.
    - Código 0: sem erros e todos os cenários passaram.
    - Código 1: corrija o diagrama ou o cenário errado (descubra qual está errado pela regra, não ajuste o esperado só para passar) e volte ao passo 3.
    - Corrija também os **avisos** (elemento que a bolinha não alcança, laço que não muda a condição, losango com uma saída, variável talvez não criada), a não ser que o professor tenha pedido um exercício com erro de propósito.
    - **Sem Node** (comum no app do Claude): diga ao professor que não deu para conferir aqui e peça para ele abrir o arquivo, ir em **Cenários** e clicar em **Executar todos**.
-5. **Versão do aluno:** se o professor ainda não disse, pergunte se ele quer o arquivo do aluno e, se sim, se o diagrama vai junto (exercício de corrigir ou completar) ou se o aluno começa do zero. Monte com `--aluno` (e `--sem-diagrama` se for do zero). No modo aluno a regra e os cenários ficam só para leitura e as saídas esperadas ficam escondidas até o aluno executar.
+5. **Versão do aluno:** se o professor ainda não disse, pergunte se ele quer o arquivo do aluno e, se sim, se o diagrama vai junto (exercício de corrigir ou completar) ou se o aluno começa do zero. Monte com `--aluno` (e `--sem-diagrama` se for do zero). No modo aluno a regra e os cenários ficam só para leitura e as saídas esperadas ficam escondidas até o aluno executar. **Confira só o arquivo do professor**: o do aluno sem diagrama sempre acusa "falta a entrada/saída" — é o esperado, não corrija.
 6. **Entregue:** os caminhos dos arquivos e um resumo curto — a regra em uma linha, quantos cenários e o que cobrem, o resultado da conferência (ou que não foi conferido) e as decisões que você tomou.
 
 ## Onde gravar
