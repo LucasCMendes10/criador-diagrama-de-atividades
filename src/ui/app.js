@@ -5,6 +5,8 @@ import { showToast } from './toast.js';
 import { createCanvas } from './canvas.js';
 import { createInspector } from './inspector.js';
 import { installConnect } from './connect.js';
+import { createClipboard } from './clipboard.js';
+import { installContextMenu } from './context-menu.js';
 import { createRunner } from './runner.js';
 import { createScenariosPanel } from './scenarios-panel.js';
 import { createTabsBar } from './tabs-bar.js';
@@ -79,6 +81,8 @@ function main() {
   installHistory(store);
   const canvas = createCanvas(document.getElementById('board'), store);
   installConnect(canvas, store);
+  const clipboard = createClipboard(store, canvas);
+  installContextMenu(canvas, store, clipboard);
   createInspector(document.getElementById('panel-element'), store);
   const runner = createRunner(document.getElementById('panel-run'), canvas, store, { selectTab });
   createScenariosPanel(document.getElementById('panel-scenarios'), store, runner, { selectTab });

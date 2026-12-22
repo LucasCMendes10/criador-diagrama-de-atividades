@@ -22,6 +22,8 @@ const ORDER = [
   'ui/store.js',
   'ui/canvas.js',
   'ui/connect.js',
+  'ui/clipboard.js',
+  'ui/context-menu.js',
   'ui/inspector.js',
   'ui/runner.js',
   'ui/scenarios-panel.js',
