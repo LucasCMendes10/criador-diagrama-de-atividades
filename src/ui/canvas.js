@@ -1,5 +1,6 @@
 import { nodeSize, nodePort, computeRoutes, resizeNode } from './geometry.js';
 import { nodesInRect } from './selection.js';
+import { isTextEntry } from './clipboard.js';
 import { getNode, removeNodes, removeEdge } from '../model/diagram.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -250,14 +251,23 @@ export function createCanvas(svg, store) {
   const api = { onNodeClick: null };
   const typing = (el) => el?.closest?.('input, textarea, select, [contenteditable]');
 
+  // Espaço vale para mover o quadro quando o mouse está sobre ele (fora de campos de texto);
+  // aí a tecla não aciona o botão ou a caixa de marcar que estiver com o foco.
+  let pointerOverBoard = false;
+  svg.addEventListener('pointerenter', () => { pointerOverBoard = true; });
+  svg.addEventListener('pointerleave', () => { pointerOverBoard = false; });
+  const spaceForBoard = (ev) => !isTextEntry(ev.target)
+    && (pointerOverBoard || ev.target === svg || ev.target === document.body);
+
   document.addEventListener('keydown', (ev) => {
-    if (ev.key !== ' ' || typing(ev.target)) return;
+    if (ev.key !== ' ' || !spaceForBoard(ev)) return;
+    ev.preventDefault();
     spaceDown = true;
     svg.classList.add('pan-ready');
-    if (ev.target === document.body || ev.target === svg) ev.preventDefault();
   });
   document.addEventListener('keyup', (ev) => {
     if (ev.key !== ' ') return;
+    if (spaceDown) ev.preventDefault();
     spaceDown = false;
     svg.classList.remove('pan-ready');
     if (drag?.kind === 'pan' && drag.viaSpace) {

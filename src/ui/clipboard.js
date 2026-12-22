@@ -4,12 +4,28 @@ import { showToast } from './toast.js';
 const PASTE_STEP = 24;
 const PASTE_GRID = 12;
 
+const NON_TEXT_INPUTS = ['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file', 'image'];
+
+// Elemento onde se digita texto (aí as teclas são do campo, não do quadro).
+export function isTextEntry(el) {
+  if (!el) return false;
+  if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+  return el.tagName === 'INPUT' && !NON_TEXT_INPUTS.includes(el.type);
+}
+
 // Atalhos de teclado do quadro valem fora de campos de texto, sem janela aberta e no modo editar.
 export function boardShortcutAllowed(ev, store) {
   if (store.mode !== 'edit') return false;
-  if (ev.target.closest?.('input, textarea, select, [contenteditable]')) return false;
+  if (isTextEntry(ev.target)) return false;
   return !document.querySelector('dialog[open]');
 }
+
+// Texto marcado com o mouse (ex.: a saída do programa): Ctrl+C/Ctrl+A ficam com o navegador.
+const hasTextSelection = () => Boolean(window.getSelection?.()?.toString());
+const focusOnBoard = () => {
+  const el = document.activeElement;
+  return !el || el === document.body || Boolean(el.closest?.('.board-wrap'));
+};
 
 // Área de transferência interna da página: vale entre as abas do projeto aberto.
 export function createClipboard(store, canvas) {
@@ -60,10 +76,11 @@ export function createClipboard(store, canvas) {
     if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
     if (!boardShortcutAllowed(ev, store)) return;
     const key = ev.key.toLowerCase();
+    if ((key === 'c' || key === 'x') && hasTextSelection()) return;
     if (key === 'c') { if (copy()) ev.preventDefault(); }
-    else if (key === 'x') { ev.preventDefault(); cut(); }
-    else if (key === 'v') { ev.preventDefault(); paste(); }
-    else if (key === 'a') { ev.preventDefault(); selectAll(); }
+    else if (key === 'x') { if (store.selection.nodeIds.length) { ev.preventDefault(); cut(); } }
+    else if (key === 'v') { if (clip) { ev.preventDefault(); paste(); } }
+    else if (key === 'a' && focusOnBoard()) { ev.preventDefault(); selectAll(); }
   });
 
   return { copy, cut, paste, selectAll, hasContent: () => Boolean(clip) };
