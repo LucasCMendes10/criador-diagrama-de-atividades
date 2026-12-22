@@ -2,7 +2,7 @@ import { getNode, updateNode, removeNode } from '../model/diagram.js';
 import { confirmingButton } from './toast.js';
 
 const VERB_HELP = {
-  receber: { placeholder: 'idade', hint: 'Nome da variável que vai guardar o valor digitado. Sem acento e sem começar com número.' },
+  receber: { placeholder: 'Nome da Variável', hint: 'Nome da variável que vai guardar o valor digitado. Sem acento e sem começar com número.' },
   calcular: { placeholder: 'media = (nota1 + nota2) / 2', hint: 'NOME = conta. Operadores: + - * / % e parênteses. Decimais com ponto: 0.5' },
   exibir: { placeholder: '"Olá, " + nome', hint: 'Texto entre aspas, variável ou conta. Use + para juntar textos.' },
 };
@@ -55,7 +55,7 @@ export function createElementDialog(store) {
         <div class="field">
           <label for="elem-cond">Condição</label>
           <input type="text" id="elem-cond" class="code-input" autocomplete="off" spellcheck="false"
-            placeholder="idade < 18" value="${node.condition ?? ''}">
+            placeholder="Condição" value="${node.condition ?? ''}">
           <span class="hint">Compare com = != &lt; &gt; &lt;= &gt;= e junte comparações com "e" ou "ou".
           Ligue uma saída true e uma false.</span>
         </div>`;
