@@ -17,6 +17,7 @@ const ORDER = [
   'engine/interpreter.js',
   'engine/scenarios.js',
   'ui/geometry.js',
+  'ui/selection.js',
   'ui/toast.js',
   'ui/store.js',
   'ui/canvas.js',

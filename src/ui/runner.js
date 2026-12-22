@@ -4,7 +4,7 @@ import { validate, hasErrors, RUN_ONLY_CODES } from '../engine/validator.js';
 import { formatValue, inputProblem } from '../lang/values.js';
 import { getNode } from '../model/diagram.js';
 import { svgEl } from './canvas.js';
-import { pointAlong } from './geometry.js';
+import { pointAlong, nodeSize } from './geometry.js';
 
 const TYPE_LABEL = { number: 'número', text: 'texto' };
 
@@ -159,7 +159,7 @@ export function createRunner(el, canvas, store, { selectTab } = {}) {
     const label = text.length > 60 ? `${text.slice(0, 59)}…` : text;
     const w = Math.max(40, label.length * (kind === 'error' ? 7 : 8) + 20);
     const x = node.x + 30;
-    const y = node.y - 62;
+    const y = node.y - nodeSize(node).h / 2 - 34;
     g.append(svgEl('rect', { x, y, width: w, height: 28, rx: 8 }));
     g.append(svgEl('text', { x: x + 10, y: y + 18 }, label));
     canvas.overlayLayer.append(g);

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nodeSize, nodePort, routeEdge, computeRoutes, pointAlong, nearestSide, resizeNode } from '../src/ui/geometry.js';
 import { clampSize } from '../src/model/diagram.js';
+import { nodesInRect } from '../src/ui/selection.js';
 import { build, start, end, calcular, exibir, decision } from './helpers.js';
 
 const action = (x, y) => ({ type: 'action', x, y });
@@ -273,4 +274,12 @@ test('dropSide: só escolhe lado perto da borda ou fora do elemento', async () =
   assert.equal(dropSide(b, { x: -75, y: 200 }), 'left');
   assert.equal(dropSide(b, { x: 0, y: 260 }), 'bottom');
   assert.equal(dropSide(b, { x: 300, y: 200 }), 'right');
+});
+
+test('nodesInRect pega quem toca o retângulo', () => {
+  const nodes = [{ id: 'a', type: 'action', x: 0, y: 0 }, { id: 'b', type: 'action', x: 400, y: 0 }];
+  assert.deepEqual(nodesInRect(nodes, { x1: 70, y1: -10, x2: 200, y2: 10 }), ['a']);
+  assert.deepEqual(nodesInRect(nodes, { x1: 200, y1: 10, x2: 70, y2: -10 }), ['a']);
+  assert.deepEqual(nodesInRect(nodes, { x1: -100, y1: -100, x2: 500, y2: 100 }), ['a', 'b']);
+  assert.deepEqual(nodesInRect(nodes, { x1: 100, y1: -10, x2: 300, y2: 10 }), []);
 });

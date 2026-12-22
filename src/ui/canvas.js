@@ -1,4 +1,5 @@
-import { nodeSize, nodePort, computeRoutes } from './geometry.js';
+import { nodeSize, nodePort, computeRoutes, resizeNode } from './geometry.js';
+import { nodesInRect } from './selection.js';
 import { getNode, removeNodes, removeEdge } from '../model/diagram.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -19,6 +20,21 @@ function truncate(text, max) {
 
 const VERB_HINT = { receber: 'receber', calcular: 'calcular', exibir: 'exibir' };
 
+// Quebra o texto em linhas de até maxChars, no máximo maxLines (a última termina com … se sobrar).
+function wrapText(text, maxChars, maxLines) {
+  const lines = [];
+  let rest = text;
+  while (rest && lines.length < maxLines) {
+    if (rest.length <= maxChars) { lines.push(rest); rest = ''; break; }
+    let cut = rest.lastIndexOf(' ', maxChars);
+    if (cut <= 0) cut = maxChars;
+    lines.push(rest.slice(0, cut).trimEnd());
+    rest = rest.slice(cut).trimStart();
+  }
+  if (rest) lines[lines.length - 1] = truncate(`${lines[lines.length - 1]} ${rest}`, maxChars);
+  return lines;
+}
+
 function renderNodeShape(node) {
   const g = svgEl('g', {
     class: `node node-${node.type}`,
@@ -27,26 +43,32 @@ function renderNodeShape(node) {
   });
   const title = svgEl('title');
   g.append(title);
+  const { w, h } = nodeSize(node);
 
   if (node.type === 'start') {
-    g.append(svgEl('circle', { class: 'shape', r: 18 }));
+    g.append(svgEl('circle', { class: 'shape', r: w / 2 }));
     title.textContent = 'Entrada: a bolinha nasce aqui';
   } else if (node.type === 'end') {
-    g.append(svgEl('circle', { class: 'shape', r: 18 }), svgEl('circle', { class: 'ring', r: 11 }));
+    g.append(svgEl('circle', { class: 'shape', r: w / 2 }), svgEl('circle', { class: 'ring', r: (w / 2) * (11 / 18) }));
     title.textContent = 'Saída: todos os caminhos terminam aqui';
   } else if (node.type === 'action') {
-    g.append(svgEl('rect', { class: 'shape', x: -80, y: -28, width: 160, height: 56, rx: 8 }));
+    g.append(svgEl('rect', { class: 'shape', x: -w / 2, y: -h / 2, width: w, height: h, rx: 8 }));
     const verb = VERB_HINT[node.verb] ?? 'ação';
     const text = (node.text ?? '').trim();
-    g.append(svgEl('text', { class: 'verb', x: -70, y: -9 }, verb));
-    g.append(svgEl('text', { class: `code${text ? '' : ' placeholder'}`, x: -70, y: 13 },
-      text ? truncate(text, 19) : 'escreva a ação'));
+    g.append(svgEl('text', { class: 'verb', x: -w / 2 + 10, y: -h / 2 + 19 }, verb));
+    const maxChars = Math.max(4, Math.floor((w - 18) / 7.4));
+    const maxLines = Math.max(1, Math.floor((h - 38) / 18));
+    const lines = text ? wrapText(text, maxChars, maxLines) : ['escreva a ação'];
+    lines.forEach((line, i) => {
+      g.append(svgEl('text', { class: `code${text ? '' : ' placeholder'}`, x: -w / 2 + 10, y: -h / 2 + 41 + i * 18 }, line));
+    });
     title.textContent = `${verb} ${text}`;
   } else if (node.type === 'decision') {
-    g.append(svgEl('polygon', { class: 'shape', points: '0,-40 70,0 0,40 -70,0' }));
+    g.append(svgEl('polygon', { class: 'shape', points: `0,${-h / 2} ${w / 2},0 0,${h / 2} ${-w / 2},0` }));
     const cond = (node.condition ?? '').trim();
+    const maxChars = Math.max(4, Math.floor((w - 28) / 8));
     g.append(svgEl('text', { class: `code${cond ? '' : ' placeholder'}`, y: 5, 'text-anchor': 'middle' },
-      cond ? truncate(cond, 14) : 'condição'));
+      cond ? truncate(cond, maxChars) : 'condição'));
     title.textContent = cond || 'Condição';
   }
 
@@ -150,6 +172,19 @@ export function createCanvas(svg, store) {
   // Linha selecionada: marcadores nas pontas (trocar o lado) e alça no trecho do meio.
   function renderEdgeTools() {
     toolsLayer.replaceChildren();
+    const resizable = store.selectedNodeId && store.mode === 'edit' && getNode(store.get(), store.selectedNodeId);
+    if (resizable) {
+      // Alças de tamanho nos cantos (as de ligação ficam no meio dos lados).
+      const { w, h } = nodeSize(resizable);
+      for (const corner of ['nw', 'ne', 'sw', 'se']) {
+        const cx = resizable.x + (corner.includes('w') ? -w / 2 : w / 2);
+        const cy = resizable.y + (corner.includes('n') ? -h / 2 : h / 2);
+        toolsLayer.append(svgEl('rect', {
+          class: `resize-handle corner-${corner}`, x: cx - 5, y: cy - 5, width: 10, height: 10,
+          'data-resize': resizable.id, 'data-corner': corner,
+        }));
+      }
+    }
     const { edgeId } = store.selection;
     const route = edgeId ? lastRoutes.get(edgeId) : null;
     if (!route || store.mode !== 'edit') return;
@@ -208,42 +243,115 @@ export function createCanvas(svg, store) {
     return toBoard(rect.left + rect.width / 2, rect.top + rect.height / 2);
   }
 
-  // Interação: mover nós, selecionar, arrastar o quadro, apagar.
+  // Interação: selecionar (clique, Ctrl+clique, retângulo), mover em grupo, mudar tamanho,
+  // mover o quadro (espaço + arrastar ou botão do meio), apagar.
   let drag = null;
+  let spaceDown = false;
+  const api = { onNodeClick: null };
+  const typing = (el) => el?.closest?.('input, textarea, select, [contenteditable]');
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== ' ' || typing(ev.target)) return;
+    spaceDown = true;
+    svg.classList.add('pan-ready');
+    if (ev.target === document.body || ev.target === svg) ev.preventDefault();
+  });
+  document.addEventListener('keyup', (ev) => {
+    if (ev.key !== ' ') return;
+    spaceDown = false;
+    svg.classList.remove('pan-ready');
+    if (drag?.kind === 'pan' && drag.viaSpace) {
+      // Soltou o espaço no meio do arraste: o quadro para de andar.
+      if (svg.hasPointerCapture(drag.pointerId)) svg.releasePointerCapture(drag.pointerId);
+      drag = null;
+      svg.classList.remove('panning');
+    }
+  });
+  window.addEventListener('blur', () => { spaceDown = false; svg.classList.remove('pan-ready'); });
+  // Botão do meio: sem a rolagem automática do navegador.
+  svg.addEventListener('mousedown', (ev) => { if (ev.button === 1) ev.preventDefault(); });
+
+  function startPan(ev) {
+    drag = {
+      kind: 'pan', sx: ev.clientX, sy: ev.clientY, vx: view.x, vy: view.y, moved: false,
+      viaSpace: ev.button === 0, pointerId: ev.pointerId,
+    };
+    svg.classList.add('panning');
+    svg.setPointerCapture(ev.pointerId);
+  }
 
   svg.addEventListener('pointerdown', (ev) => {
-    if (ev.button !== 0 || ev.defaultPrevented) return;
+    if (ev.defaultPrevented) return;
+    svg.focus({ preventScroll: true });
+    if (ev.button === 1 || (ev.button === 0 && spaceDown)) { ev.preventDefault(); startPan(ev); return; }
+    if (ev.button !== 0) return;
+    const multi = ev.ctrlKey || ev.metaKey;
+    const resizeEl = ev.target.closest('.resize-handle');
     const nodeG = ev.target.closest('.node');
     const edgeG = ev.target.closest('.edge');
-    svg.focus({ preventScroll: true });
-    if (nodeG) {
-      const node = getNode(store.get(), nodeG.dataset.id);
-      store.setSelection({ nodeId: node.id });
+    if (resizeEl && store.mode === 'edit') {
+      drag = { kind: 'resize', id: resizeEl.dataset.resize, corner: resizeEl.dataset.corner };
+      store.gestureActive = true;
+    } else if (nodeG) {
+      const id = nodeG.dataset.id;
+      const { nodeIds } = store.selection;
+      if (multi) {
+        store.setSelection({ nodeIds: nodeIds.includes(id) ? nodeIds.filter((x) => x !== id) : [...nodeIds, id] });
+        return;
+      }
+      if (!nodeIds.includes(id)) store.setSelection({ nodeId: id });
       if (store.mode !== 'edit') return;
+      const d = store.get();
+      const ids = store.selection.nodeIds;
+      const anchor = getNode(d, id);
       const p = toBoard(ev.clientX, ev.clientY);
-      drag = { kind: 'node', id: node.id, dx: p.x - node.x, dy: p.y - node.y, moved: false };
+      drag = {
+        kind: 'nodes', id, ids, dx: p.x - anchor.x, dy: p.y - anchor.y, moved: false,
+        origin: new Map(ids.map((nid) => { const n = getNode(d, nid); return [nid, { x: n.x, y: n.y }]; })),
+      };
       store.gestureActive = true;
     } else if (edgeG) {
       store.setSelection({ edgeId: edgeG.dataset.edge });
       return;
     } else {
-      drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, vx: view.x, vy: view.y, moved: false };
-      svg.classList.add('panning');
+      const p = toBoard(ev.clientX, ev.clientY);
+      const box = svgEl('rect', { class: 'marquee', x: p.x, y: p.y, width: 0, height: 0 });
+      overlayLayer.append(box);
+      drag = { kind: 'marquee', p0: p, box, multi, moved: false, sx: ev.clientX, sy: ev.clientY };
     }
     svg.setPointerCapture(ev.pointerId);
   });
 
   svg.addEventListener('pointermove', (ev) => {
     if (!drag) return;
-    if (drag.kind === 'node') {
+    if (drag.kind === 'nodes') {
       const p = toBoard(ev.clientX, ev.clientY);
-      const x = Math.round((p.x - drag.dx) / GRID) * GRID;
-      const y = Math.round((p.y - drag.dy) / GRID) * GRID;
+      const start = drag.origin.get(drag.id);
+      const ddx = Math.round((p.x - drag.dx) / GRID) * GRID - start.x;
+      const ddy = Math.round((p.y - drag.dy) / GRID) * GRID - start.y;
+      const anchor = getNode(store.get(), drag.id);
+      if (!anchor || (anchor.x === start.x + ddx && anchor.y === start.y + ddy)) return;
+      drag.moved = true;
+      store.update((d) => {
+        for (const [nid, o] of drag.origin) {
+          const n = getNode(d, nid);
+          if (n) { n.x = o.x + ddx; n.y = o.y + ddy; }
+        }
+      }, { group: `move:${[...drag.ids].sort().join(',')}`, gesture: true });
+    } else if (drag.kind === 'resize') {
       const node = getNode(store.get(), drag.id);
-      if (node && (node.x !== x || node.y !== y)) {
-        drag.moved = true;
-        store.update(() => { node.x = x; node.y = y; }, { group: `move:${node.id}`, gesture: true });
-      }
+      if (!node) return;
+      const next = resizeNode(node, drag.corner, toBoard(ev.clientX, ev.clientY));
+      if (next.w === nodeSize(node).w && next.h === nodeSize(node).h) return;
+      store.update((d) => Object.assign(getNode(d, drag.id), next), { group: `resize:${drag.id}`, gesture: true });
+    } else if (drag.kind === 'marquee') {
+      if (Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy) > 3) drag.moved = true;
+      const p = toBoard(ev.clientX, ev.clientY);
+      drag.p1 = p;
+      drag.box.setAttribute('x', Math.min(p.x, drag.p0.x));
+      drag.box.setAttribute('y', Math.min(p.y, drag.p0.y));
+      drag.box.setAttribute('width', Math.abs(p.x - drag.p0.x));
+      drag.box.setAttribute('height', Math.abs(p.y - drag.p0.y));
     } else {
       const dx = ev.clientX - drag.sx;
       const dy = ev.clientY - drag.sy;
@@ -256,14 +364,33 @@ export function createCanvas(svg, store) {
 
   function endDrag(ev) {
     if (!drag) return;
-    if (drag.kind === 'pan' && !drag.moved) store.setSelection({});
-    if (drag.kind === 'node') { store.endGroup(); store.gestureActive = false; }
+    const done = drag;
     drag = null;
+    if (done.kind === 'nodes' || done.kind === 'resize') { store.endGroup(); store.gestureActive = false; }
+    if (done.kind === 'nodes' && !done.moved && ev.type === 'pointerup') {
+      store.setSelection({ nodeId: done.id });
+      api.onNodeClick?.(done.id);
+    }
+    if (done.kind === 'marquee') {
+      done.box.remove();
+      if (done.moved && done.p1) {
+        const r = { x1: done.p0.x, y1: done.p0.y, x2: done.p1.x, y2: done.p1.y };
+        const hit = nodesInRect(store.get().nodes, r);
+        store.setSelection({ nodeIds: done.multi ? [...store.selection.nodeIds, ...hit] : hit });
+      } else if (!done.multi) {
+        store.setSelection({});
+      }
+    }
     svg.classList.remove('panning');
     if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
   }
   svg.addEventListener('pointerup', endDrag);
   svg.addEventListener('pointercancel', endDrag);
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || typing(ev.target) || document.querySelector('dialog[open]')) return;
+    if (store.selection.nodeIds.length || store.selection.edgeId) store.setSelection({});
+  });
 
   svg.addEventListener('wheel', (ev) => {
     ev.preventDefault();
@@ -380,8 +507,8 @@ export function createCanvas(svg, store) {
   applyView();
   render();
 
-  return {
+  return Object.assign(api, {
     svg, ballLayer, overlayLayer, render, highlight, clearHighlights, nodeElement,
     toBoard, toScreen, centerOfView, renderTabSvg, routeOf, routeInfo,
-  };
+  });
 }
